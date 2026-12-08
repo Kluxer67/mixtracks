@@ -3,17 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Automix Studio" />
   <title>Automix Studio — Склейка треков в стиле Spotify</title>
+  <!-- Библиотека для кодирования в MP3 в браузере -->
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
     :root {
       --bg-base: #121212;
       --bg-elevated: #181818;
       --bg-card: #242424;
-      --bg-card-hover: #2a2a2a;
+      --bg-card-hover: #2d2d2d;
       --spotify-green: #1db954;
       --spotify-green-hover: #1ed760;
       --spotify-green-dim: rgba(29, 185, 84, 0.16);
       --accent-blue: #3b82f6;
+      --accent-amber: #f59e0b;
       --text-primary: #ffffff;
       --text-secondary: #b3b3b3;
       --text-muted: #727272;
@@ -44,7 +51,7 @@
     header {
       background: linear-gradient(180deg, rgba(29, 185, 84, 0.14) 0%, rgba(18, 18, 18, 0) 100%);
       border-bottom: 1px solid var(--border-subtle);
-      padding: 16px 24px;
+      padding: 14px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -73,67 +80,287 @@
 
     .brand h1 {
       margin: 0;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
     .brand span {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-secondary);
     }
 
     .header-actions {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     /* Main Container */
     main {
       width: 100%;
-      max-width: 1200px;
+      max-width: 1260px;
       margin: 0 auto;
-      padding: 20px 24px 110px;
+      padding: 18px 24px 130px;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
+    }
+
+    /* Playlist Queue Bar */
+    .panel-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .queue-item.active-pair {
+      border-color: rgba(29, 185, 84, 0.5);
+      background: #282828;
+    }
+
+    .queue-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .queue-item.active-pair .track-num {
+      background: var(--spotify-green);
+      color: #000;
+    }
+
+    .editable-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 3px 6px;
+      border-radius: 5px;
+      width: 100%;
+      min-width: 80px;
+      font-family: inherit;
+    }
+
+    .track-name-input:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .track-name-input:focus {
+      outline: none;
+      border-color: var(--spotify-green);
+      background: #121212;
+    }
+
+    .badge-pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .queue-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: none;
+      color: var(--text-secondary);
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .icon-btn.danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    /* Transition Selector Tabs */
+    .transition-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .trans-tab {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .trans-tab.active {
+      background: var(--spotify-green-dim);
+      border-color: var(--spotify-green);
+      color: var(--spotify-green);
+    }
+
+    /* Visual Mix Timeline */
+    .timeline-box {
+      background: #141414;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .timeline-track-bar {
+      position: relative;
+      height: 28px;
+      background: #0d0d0d;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .timeline-seg {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid rgba(255, 255, 255, 0.15);
     }
 
     /* Decks Grid (PC: 2 columns, Mobile: 1 column) */
     .decks-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 20px;
+      gap: 18px;
     }
 
     .deck-card {
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      min-width: 0;
     }
 
     .deck-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .deck-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       padding: 4px 10px;
       border-radius: 999px;
       background: var(--spotify-green-dim);
@@ -145,62 +372,76 @@
       color: #60a5fa;
     }
 
-    .track-title {
-      font-weight: 600;
-      font-size: 0.98rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--text-primary);
-    }
-
-    .track-meta {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
+    /* Zoom & Cue Toolbar */
+    .wave-toolbar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-card);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
     }
 
-    /* File Upload Button */
-    .upload-label {
+    .zoom-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .zoom-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .zoom-btn.active {
+      background: var(--spotify-green-dim);
+      border-color: var(--spotify-green);
+      color: var(--spotify-green);
+    }
+
+    .cue-btn {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      background: var(--bg-card);
-      color: var(--text-primary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.1s;
+      gap: 5px;
     }
 
-    .upload-label:hover {
-      background: var(--bg-card-hover);
+    .cue-btn:hover {
+      background: rgba(245, 158, 11, 0.26);
     }
 
-    .upload-label:active {
-      transform: scale(0.98);
-    }
-
-    input[type="file"] {
-      display: none;
-    }
-
-    /* Waveform Canvas */
-    .waveform-wrapper {
-      position: relative;
-      background: #101010;
+    /* Scrollable Zoomable Waveform Container */
+    .waveform-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      background: #0f0f0f;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-subtle);
-      height: 110px;
-      overflow: hidden;
-      cursor: pointer;
-      touch-action: pan-y;
+      position: relative;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .waveform-inner {
+      position: relative;
+      height: 118px;
+      min-width: 100%;
+      cursor: crosshair;
     }
 
     canvas.waveform {
@@ -209,30 +450,30 @@
       display: block;
     }
 
-    .waveform-hint {
-      position: absolute;
-      bottom: 6px;
-      right: 8px;
-      font-size: 0.7rem;
-      color: rgba(255, 255, 255, 0.45);
-      pointer-events: none;
-      background: rgba(0, 0, 0, 0.55);
-      padding: 2px 6px;
-      border-radius: 4px;
+    .track-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     /* Sliders & Controls */
     .control-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .control-label-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      align-items: center;
+      font-size: 0.8rem;
       color: var(--text-secondary);
+      gap: 8px;
     }
 
     .control-label-row strong {
@@ -272,9 +513,9 @@
     .eq-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
       background: var(--bg-card);
-      padding: 12px;
+      padding: 10px;
       border-radius: var(--radius-md);
     }
 
@@ -283,10 +524,10 @@
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 20px;
+      padding: 18px;
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 24px;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
       align-items: center;
     }
 
@@ -301,18 +542,13 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
-      padding: 9px 12px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
       transition: all 0.15s;
-    }
-
-    .curve-btn:hover {
-      background: var(--bg-card-hover);
-      color: var(--text-primary);
     }
 
     .curve-btn.active {
@@ -324,24 +560,25 @@
     .curve-btn small {
       display: block;
       font-weight: 400;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       opacity: 0.85;
       margin-top: 2px;
     }
 
-    /* Action Buttons */
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       border: none;
       border-radius: 999px;
-      padding: 11px 20px;
-      font-size: 0.9rem;
+      padding: 9px 16px;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.1s, background 0.15s, opacity 0.15s;
+      white-space: nowrap;
     }
 
     .btn:active {
@@ -372,6 +609,15 @@
       background: var(--bg-card-hover);
     }
 
+    .btn-sm {
+      padding: 5px 11px;
+      font-size: 0.76rem;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
     /* Sticky Bottom Transport Bar */
     .transport-bar {
       position: fixed;
@@ -381,30 +627,30 @@
       background: rgba(24, 24, 24, 0.96);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--border-subtle);
-      padding: 12px 24px;
+      padding: 10px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       z-index: 100;
     }
 
     .transport-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .play-circle {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       background: #ffffff;
       color: #000000;
       border: none;
       display: grid;
       place-items: center;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       cursor: pointer;
       transition: transform 0.1s, background 0.15s;
       flex-shrink: 0;
@@ -417,7 +663,7 @@
 
     .transport-progress {
       flex: 1;
-      max-width: 540px;
+      max-width: 560px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -426,13 +672,13 @@
     .time-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
     }
 
     .status-pill {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--spotify-green);
       background: var(--spotify-green-dim);
       padding: 5px 12px;
@@ -441,13 +687,13 @@
     }
 
     /* Mobile Adaptation */
-    @media (max-width: 820px) {
+    @media (max-width: 860px) {
       header {
-        padding: 14px 16px;
+        padding: 12px 14px;
       }
 
       main {
-        padding: 14px 14px 130px;
+        padding: 12px 12px 135px;
         gap: 14px;
       }
 
@@ -458,12 +704,8 @@
 
       .mixer-panel {
         grid-template-columns: 1fr;
-        padding: 16px;
-        gap: 16px;
-      }
-
-      .curve-buttons {
-        grid-template-columns: 1fr 1fr;
+        padding: 14px;
+        gap: 14px;
       }
 
       input[type="range"] {
@@ -478,7 +720,7 @@
       .transport-bar {
         padding: 10px 14px;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
       }
 
       .transport-progress {
@@ -492,8 +734,8 @@
       }
 
       .btn {
-        padding: 10px 15px;
-        font-size: 0.84rem;
+        padding: 8px 13px;
+        font-size: 0.8rem;
       }
     }
   </style>
@@ -505,51 +747,92 @@
       <div class="brand-icon">≈</div>
       <div>
         <h1>Automix Studio</h1>
-        <span>Плавные склейки и кроссфейды как в Spotify</span>
+        <span>Плейлист-склейки, зум дорожек и экспорт MP3/WAV</span>
       </div>
     </div>
     <div class="header-actions">
-      <button id="loadDemoBtn" class="btn btn-secondary" title="Загрузить встроенные демо-биты">
-        Демо-треки
-      </button>
-      <button id="exportWavBtn" class="btn btn-primary">
-        Скачать WAV
-      </button>
+      <button id="loadDemoBtn" class="btn btn-secondary">Демо-плейлист</button>
+      <button id="exportMp3Btn" class="btn btn-primary">Скачать MP3</button>
+      <button id="exportWavBtn" class="btn btn-secondary">WAV</button>
     </div>
   </header>
 
   <main>
-    <!-- Two Decks -->
-    <section class="decks-grid">
-      <!-- Deck A -->
-      <article class="deck-card deck-a">
-        <div class="deck-header">
-          <span class="deck-badge">Дека A • Уходящий</span>
-          <label class="upload-label">
-            Загрузить аудио
-            <input type="file" id="fileA" accept="audio/*" />
+    <!-- 1. Playlist Queue & Title Editor -->
+    <section class="panel-box">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>Очередь треков (<span id="trackCount">0</span>)</span>
+          <span class="badge-pill" id="totalPlaylistDur">00:00</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <label class="btn btn-primary btn-sm" style="cursor: pointer;">
+            + Добавить треки
+            <input type="file" id="addTracksInput" accept="audio/*" multiple />
           </label>
         </div>
+      </div>
 
-        <div>
-          <div class="track-title" id="titleA">Загрузка демо-трека A...</div>
-          <div class="track-meta">
-            <span id="durA">00:00</span>
-            <span>Точка выхода: <strong id="outPointLabel">00:00</strong></span>
+      <div class="queue-list" id="queueList"></div>
+
+      <!-- Visual Mix Timeline -->
+      <div class="timeline-box">
+        <div class="control-label-row" style="font-size: 0.74rem;">
+          <span>Общая карта склейки (нажмите на полосу для перемотки)</span>
+          <span id="timelineHint">Стыки выделены перекрытием</span>
+        </div>
+        <div class="timeline-track-bar" id="visualTimeline"></div>
+      </div>
+
+      <!-- Transition Pair Selector -->
+      <div class="transition-tabs" id="transitionTabs"></div>
+    </section>
+
+    <!-- 2. Two Active Decks for Selected Transition -->
+    <section class="decks-grid">
+      <!-- Deck A (Outgoing) -->
+      <article class="deck-card deck-a">
+        <div class="deck-header">
+          <span class="deck-badge" id="badgeA">Трек 1 • Уходящий</span>
+          <span class="badge-pill" id="bpmALabel">BPM: ~96</span>
+        </div>
+
+        <div class="editable-name-wrap">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">✎</span>
+          <input type="text" id="editTitleA" class="track-name-input" placeholder="Название трека..." />
+        </div>
+
+        <div class="wave-toolbar">
+          <div class="zoom-group" id="zoomGroupA">
+            <span style="font-size: 0.72rem; color: var(--text-secondary); margin-right: 4px;">Зум:</span>
+            <button type="button" class="zoom-btn active" data-zoom="1">1x</button>
+            <button type="button" class="zoom-btn" data-zoom="2">2x</button>
+            <button type="button" class="zoom-btn" data-zoom="4">4x</button>
+            <button type="button" class="zoom-btn" data-zoom="8">8x</button>
+          </div>
+          <button type="button" class="cue-btn" id="cuePlayA" title="Прослушать кусок с выбранной точки">
+            ▶ Слушать с <span id="cueTimeA">00:00</span>
+          </button>
+        </div>
+
+        <div class="waveform-scroll" id="scrollA">
+          <div class="waveform-inner" id="innerA">
+            <canvas class="waveform" id="canvasA"></canvas>
           </div>
         </div>
 
-        <div class="waveform-wrapper" id="wrapA">
-          <canvas class="waveform" id="canvasA"></canvas>
-          <div class="waveform-hint">Нажмите, чтобы выбрать конец</div>
+        <div class="track-meta">
+          <span>Длина: <strong id="durA">00:00</strong></span>
+          <span>Выход: <strong id="outPointLabel">00:00</strong></span>
+          <span>Курсор: <strong id="cursorALabel">00:00</strong></span>
         </div>
 
         <div class="control-group">
           <div class="control-label-row">
-            <span>Старт перехода (от конца трека A)</span>
-            <strong id="outOffsetVal">12.0 сек</strong>
+            <span>Старт перехода (от конца трека)</span>
+            <strong id="outOffsetVal">10.0 сек</strong>
           </div>
-          <input type="range" id="outOffsetRange" min="2" max="45" step="0.5" value="12" />
+          <input type="range" id="outOffsetRange" min="1" max="60" step="0.2" value="10" />
         </div>
 
         <div class="control-group">
@@ -557,7 +840,7 @@
             <span>Скорость / Темп (Pitch)</span>
             <strong id="rateAVal">1.00x</strong>
           </div>
-          <input type="range" id="rateARange" min="0.85" max="1.15" step="0.01" value="1.00" />
+          <input type="range" id="rateARange" min="0.80" max="1.20" step="0.005" value="1.00" />
         </div>
 
         <div class="eq-grid">
@@ -576,35 +859,54 @@
         </div>
       </article>
 
-      <!-- Deck B -->
+      <!-- Deck B (Incoming) -->
       <article class="deck-card deck-b">
         <div class="deck-header">
-          <span class="deck-badge">Дека B • Входящий</span>
-          <label class="upload-label">
-            Загрузить аудио
-            <input type="file" id="fileB" accept="audio/*" />
-          </label>
-        </div>
-
-        <div>
-          <div class="track-title" id="titleB">Загрузка демо-трека B...</div>
-          <div class="track-meta">
-            <span id="durB">00:00</span>
-            <span>Точка входа: <strong id="inPointLabel">00:00</strong></span>
+          <span class="deck-badge" id="badgeB">Трек 2 • Входящий</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="badge-pill" id="bpmBLabel">BPM: ~96</span>
+            <button type="button" id="syncBpmBtn" class="btn btn-secondary btn-sm" title="Подогнать скорость трека B под ритм трека A">
+              Sync BPM
+            </button>
           </div>
         </div>
 
-        <div class="waveform-wrapper" id="wrapB">
-          <canvas class="waveform" id="canvasB"></canvas>
-          <div class="waveform-hint">Нажмите, чтобы выбрать старт</div>
+        <div class="editable-name-wrap">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">✎</span>
+          <input type="text" id="editTitleB" class="track-name-input" placeholder="Название трека..." />
+        </div>
+
+        <div class="wave-toolbar">
+          <div class="zoom-group" id="zoomGroupB">
+            <span style="font-size: 0.72rem; color: var(--text-secondary); margin-right: 4px;">Зум:</span>
+            <button type="button" class="zoom-btn active" data-zoom="1">1x</button>
+            <button type="button" class="zoom-btn" data-zoom="2">2x</button>
+            <button type="button" class="zoom-btn" data-zoom="4">4x</button>
+            <button type="button" class="zoom-btn" data-zoom="8">8x</button>
+          </div>
+          <button type="button" class="cue-btn" id="cuePlayB" title="Прослушать кусок с выбранной точки">
+            ▶ Слушать с <span id="cueTimeB">00:00</span>
+          </button>
+        </div>
+
+        <div class="waveform-scroll" id="scrollB">
+          <div class="waveform-inner" id="innerB">
+            <canvas class="waveform" id="canvasB"></canvas>
+          </div>
+        </div>
+
+        <div class="track-meta">
+          <span>Длина: <strong id="durB">00:00</strong></span>
+          <span>Вход: <strong id="inPointLabel">00:00</strong></span>
+          <span>Курсор: <strong id="cursorBLabel">00:00</strong></span>
         </div>
 
         <div class="control-group">
           <div class="control-label-row">
-            <span>Пропустить вступление трека B</span>
+            <span>Пропустить вступление (точка входа)</span>
             <strong id="inOffsetVal">0.0 сек</strong>
           </div>
-          <input type="range" id="inOffsetRange" min="0" max="45" step="0.5" value="0" />
+          <input type="range" id="inOffsetRange" min="0" max="60" step="0.2" value="0" />
         </div>
 
         <div class="control-group">
@@ -612,7 +914,7 @@
             <span>Скорость / Темп (Pitch)</span>
             <strong id="rateBVal">1.00x</strong>
           </div>
-          <input type="range" id="rateBRange" min="0.85" max="1.15" step="0.01" value="1.00" />
+          <input type="range" id="rateBRange" min="0.80" max="1.20" step="0.005" value="1.00" />
         </div>
 
         <div class="eq-grid">
@@ -632,26 +934,32 @@
       </article>
     </section>
 
-    <!-- Crossfade & Mix Settings -->
+    <!-- 3. Crossfade & Curve Settings for Selected Transition -->
     <section class="mixer-panel">
-      <div class="control-group" style="gap: 14px;">
+      <div class="control-group" style="gap: 12px;">
         <div>
           <div class="control-label-row">
-            <span style="font-size: 0.95rem; font-weight: 600; color: #fff;">Длительность кроссфейда (Automix)</span>
+            <span style="font-size: 0.92rem; font-weight: 600; color: #fff;">
+              Кроссфейд стыка <span id="activePairLabel" style="color: var(--spotify-green);">#1 → #2</span>
+            </span>
             <strong id="cfDurationVal" style="color: var(--spotify-green); font-size: 1rem;">8.0 сек</strong>
           </div>
-          <input type="range" id="cfDurationRange" min="1" max="15" step="0.5" value="8" style="margin-top: 8px;" />
+          <input type="range" id="cfDurationRange" min="0.5" max="20" step="0.5" value="8" style="margin-top: 8px;" />
         </div>
 
-        <div class="control-label-row" style="background: var(--bg-card); padding: 10px 14px; border-radius: var(--radius-md);">
-          <span>Итоговая длина склейки:</span>
-          <strong id="totalMixDur">00:00</strong>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="setOutFromCueBtn" class="btn btn-secondary btn-sm">
+            Точка выхода A = Курсор A
+          </button>
+          <button type="button" id="setInFromCueBtn" class="btn btn-secondary btn-sm">
+            Точка входа B = Курсор B
+          </button>
         </div>
       </div>
 
       <div>
         <div class="control-label-row">
-          <span style="font-size: 0.9rem; font-weight: 600; color: #fff;">Характер кривой перехода</span>
+          <span style="font-size: 0.88rem; font-weight: 600; color: #fff;">Характер кривой перехода</span>
         </div>
         <div class="curve-buttons" id="curveSelector">
           <button type="button" class="curve-btn active" data-curve="equal">
@@ -660,7 +968,7 @@
           </button>
           <button type="button" class="curve-btn" data-curve="bassswap">
             Bass Swap
-            <small>Плавная замена баса без каши</small>
+            <small>Плавная смена баса без гула</small>
           </button>
           <button type="button" class="curve-btn" data-curve="linear">
             Линейный
@@ -675,12 +983,12 @@
     </section>
   </main>
 
-  <!-- Bottom Player Bar -->
+  <!-- Sticky Bottom Transport Bar -->
   <footer class="transport-bar">
     <div class="transport-controls">
-      <button id="playPauseBtn" class="play-circle" title="Воспроизвести / Пауза">▶</button>
+      <button id="playPauseBtn" class="play-circle" title="Воспроизвести весь микс / Пауза">▶</button>
       <button id="previewTransitionBtn" class="btn btn-secondary">
-        Слушать переход
+        Слушать стык
       </button>
     </div>
 
@@ -697,21 +1005,16 @@
   </footer>
 
   <script>
-    // State
+    // Application State
     const state = {
       ctx: null,
-      bufferA: null,
-      bufferB: null,
-      peaksA: [],
-      peaksB: [],
-      cfDuration: 8.0,
-      outOffsetFromEnd: 12.0,
-      inOffsetB: 0.0,
-      rateA: 1.0,
-      rateB: 1.0,
-      eqA: { low: 0, mid: 0, high: 0 },
-      eqB: { low: 0, mid: 0, high: 0 },
-      curve: 'equal',
+      tracks: [],       // Array of track objects
+      transitions: [],  // Array of transitions between track[i] and track[i+1]
+      activeTransIdx: 0,
+      zoomA: 1,
+      zoomB: 1,
+      cueA: 0,          // Selected cursor time in seconds on Deck A
+      cueB: 0,          // Selected cursor time in seconds on Deck B
       isPlaying: false,
       startTimeCtx: 0,
       pauseOffset: 0,
@@ -719,20 +1022,38 @@
       rafId: null
     };
 
-    // Elements
     const el = {
-      fileA: document.getElementById('fileA'),
-      fileB: document.getElementById('fileB'),
-      titleA: document.getElementById('titleA'),
-      titleB: document.getElementById('titleB'),
+      queueList: document.getElementById('queueList'),
+      trackCount: document.getElementById('trackCount'),
+      totalPlaylistDur: document.getElementById('totalPlaylistDur'),
+      addTracksInput: document.getElementById('addTracksInput'),
+      visualTimeline: document.getElementById('visualTimeline'),
+      transitionTabs: document.getElementById('transitionTabs'),
+      badgeA: document.getElementById('badgeA'),
+      badgeB: document.getElementById('badgeB'),
+      bpmALabel: document.getElementById('bpmALabel'),
+      bpmBLabel: document.getElementById('bpmBLabel'),
+      syncBpmBtn: document.getElementById('syncBpmBtn'),
+      editTitleA: document.getElementById('editTitleA'),
+      editTitleB: document.getElementById('editTitleB'),
+      zoomGroupA: document.getElementById('zoomGroupA'),
+      zoomGroupB: document.getElementById('zoomGroupB'),
+      cuePlayA: document.getElementById('cuePlayA'),
+      cuePlayB: document.getElementById('cuePlayB'),
+      cueTimeA: document.getElementById('cueTimeA'),
+      cueTimeB: document.getElementById('cueTimeB'),
+      scrollA: document.getElementById('scrollA'),
+      scrollB: document.getElementById('scrollB'),
+      innerA: document.getElementById('innerA'),
+      innerB: document.getElementById('innerB'),
+      canvasA: document.getElementById('canvasA'),
+      canvasB: document.getElementById('canvasB'),
       durA: document.getElementById('durA'),
       durB: document.getElementById('durB'),
       outPointLabel: document.getElementById('outPointLabel'),
       inPointLabel: document.getElementById('inPointLabel'),
-      canvasA: document.getElementById('canvasA'),
-      canvasB: document.getElementById('canvasB'),
-      wrapA: document.getElementById('wrapA'),
-      wrapB: document.getElementById('wrapB'),
+      cursorALabel: document.getElementById('cursorALabel'),
+      cursorBLabel: document.getElementById('cursorBLabel'),
       outOffsetRange: document.getElementById('outOffsetRange'),
       outOffsetVal: document.getElementById('outOffsetVal'),
       inOffsetRange: document.getElementById('inOffsetRange'),
@@ -743,7 +1064,9 @@
       rateBVal: document.getElementById('rateBVal'),
       cfDurationRange: document.getElementById('cfDurationRange'),
       cfDurationVal: document.getElementById('cfDurationVal'),
-      totalMixDur: document.getElementById('totalMixDur'),
+      activePairLabel: document.getElementById('activePairLabel'),
+      setOutFromCueBtn: document.getElementById('setOutFromCueBtn'),
+      setInFromCueBtn: document.getElementById('setInFromCueBtn'),
       curveSelector: document.getElementById('curveSelector'),
       playPauseBtn: document.getElementById('playPauseBtn'),
       previewTransitionBtn: document.getElementById('previewTransitionBtn'),
@@ -752,6 +1075,7 @@
       endTimeLabel: document.getElementById('endTimeLabel'),
       zoneLabel: document.getElementById('zoneLabel'),
       loadDemoBtn: document.getElementById('loadDemoBtn'),
+      exportMp3Btn: document.getElementById('exportMp3Btn'),
       exportWavBtn: document.getElementById('exportWavBtn'),
       statusPill: document.getElementById('statusPill')
     };
@@ -774,130 +1098,58 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    // Warm Lo-Fi / Deep Ambient demo generator (smooth, ear-friendly, filtered)
-    function createDemoBuffer(ctx, bpm, chordProgression, isSecondTrack) {
-      const sampleRate = ctx.sampleRate;
-      const duration = 24;
-      const length = sampleRate * duration;
-      const buffer = ctx.createBuffer(2, length, sampleRate);
-      const beatLen = 60 / bpm;
-      const barLen = beatLen * 4;
-
-      // One-pole low-pass filter state per channel to remove any harsh high frequencies
-      const alpha = 0.085;
-
-      for (let ch = 0; ch < 2; ch++) {
-        const data = buffer.getChannelData(ch);
-        let lpState = 0;
-        let noiseLp = 0;
-
-        for (let i = 0; i < length; i++) {
-          const t = i / sampleRate;
-          const beatPos = (t % beatLen) / beatLen;
-          const barIndex = Math.floor(t / barLen) % chordProgression.length;
-          const chord = chordProgression[barIndex];
-
-          // Smooth fade-in and fade-out at buffer edges so there are no clicks
-          const edgeEnv = Math.min(1, t / 0.4) * Math.min(1, (duration - t) / 0.4);
-
-          // 1. Soft warm sub-kick (pure low sine, gentle envelope)
-          const kickEnv = Math.exp(-beatPos * 11) * (1 - Math.exp(-beatPos * 120));
-          const kickFreq = 92 * Math.exp(-beatPos * 16) + 44;
-          const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.38;
-
-          // 2. Deep rounded bass on root note
-          const bassRoot = chord[0] * 0.5;
-          const bassEnv = 0.7 + 0.3 * Math.sin(2 * Math.PI * (t / beatLen));
-          const bass = Math.sin(2 * Math.PI * bassRoot * t) * 0.22 * bassEnv;
-
-          // 3. Warm Rhodes-style electric piano chords (soft harmonics + slow chorus)
-          const chordBeatPos = (t % barLen) / barLen;
-          const chordEnv = Math.sin(Math.min(1, chordBeatPos * 6) * Math.PI * 0.5) * Math.exp(-chordBeatPos * 1.6);
-          let keys = 0;
-          for (let n = 0; n < chord.length; n++) {
-            const detune = (ch === 0 ? -0.35 : 0.35) + Math.sin(t * 0.8 + n) * 0.25;
-            const freq = chord[n] + detune;
-            // Fundamental + very gentle 2nd harmonic
-            keys += Math.sin(2 * Math.PI * freq * t) * 0.65;
-            keys += Math.sin(2 * Math.PI * freq * 2 * t) * 0.12 * Math.exp(-chordBeatPos * 4);
-          }
-          keys = (keys / chord.length) * 0.24 * chordEnv;
-
-          // 4. Gentle soft-brushed shaker on off-beats (heavily filtered, no harsh hiss)
-          const offBeatPos = ((t + beatLen * 0.5) % beatLen) / beatLen;
-          const rawNoise = Math.random() * 2 - 1;
-          noiseLp = noiseLp + 0.12 * (rawNoise - noiseLp);
-          const shakerEnv = Math.exp(-offBeatPos * 28) * (1 - Math.exp(-offBeatPos * 150));
-          const shaker = noiseLp * shakerEnv * (isSecondTrack ? 0.09 : 0.06);
-
-          // Combine and pass through warm analog-style low-pass filter
-          const rawMix = (kick + bass + keys + shaker) * edgeEnv;
-          lpState = lpState + alpha * (rawMix - lpState);
-
-          // Soft saturation limiter
-          data[i] = Math.tanh(lpState * 1.45) * 0.72;
-        }
-      }
-      return buffer;
+    function formatTimePrecise(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      const ms = Math.floor((sec % 1) * 10);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${ms}`;
     }
 
-    function loadDemoTracks() {
-      stopPlayback();
-      const ctx = getAudioContext();
-
-      // Track A: Warm Fmaj7 -> Em7 -> Dm7 -> Cmaj7 progression (96 BPM)
-      const chordsA = [
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [164.81, 196.00, 246.94, 293.66], // Em7
-        [146.83, 174.61, 220.00, 261.63], // Dm7
-        [130.81, 164.81, 196.00, 246.94]  // Cmaj7
-      ];
-
-      // Track B: Harmonically compatible Am7 -> Fmaj7 -> Cmaj7 -> G6 progression (96 BPM)
-      const chordsB = [
-        [220.00, 261.63, 329.63, 392.00], // Am7
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [130.81, 164.81, 196.00, 246.94], // Cmaj7
-        [196.00, 246.94, 293.66, 329.63]  // G6
-      ];
-
-      state.bufferA = createDemoBuffer(ctx, 96, chordsA, false);
-      state.bufferB = createDemoBuffer(ctx, 96, chordsB, true);
-      el.titleA.textContent = 'Demo A — Warm Sunset Rhodes (96 BPM)';
-      el.titleB.textContent = 'Demo B — Midnight Velvet Chill (96 BPM)';
-      state.outOffsetFromEnd = 10.0;
-      state.inOffsetB = 0.0;
-      el.outOffsetRange.value = 10;
-      el.inOffsetRange.value = 0;
-      state.pauseOffset = 0;
-      onBuffersUpdated();
-    }
-
-    async function handleFileUpload(file, deck) {
-      if (!file) return;
-      stopPlayback();
-      const ctx = getAudioContext();
-      el.statusPill.textContent = 'Декодирование...';
+    // Lightweight BPM Estimator based on low-frequency energy peaks
+    function detectBPM(buffer) {
       try {
-        const arrayBuf = await file.arrayBuffer();
-        const audioBuf = await ctx.decodeAudioData(arrayBuf);
-        if (deck === 'A') {
-          state.bufferA = audioBuf;
-          el.titleA.textContent = file.name.replace(/\.[^/.]+$/, '');
-        } else {
-          state.bufferB = audioBuf;
-          el.titleB.textContent = file.name.replace(/\.[^/.]+$/, '');
+        const data = buffer.getChannelData(0);
+        const sampleRate = buffer.sampleRate;
+        // Analyze up to 45 seconds from the middle of the track
+        const analyzeDur = Math.min(45, buffer.duration);
+        const startSample = Math.floor(Math.max(0, (buffer.duration - analyzeDur) / 2) * sampleRate);
+        const endSample = startSample + Math.floor(analyzeDur * sampleRate);
+
+        const step = Math.floor(sampleRate / 100); // 100 Hz envelope
+        const env = [];
+        let lp = 0;
+        for (let i = startSample; i < endSample; i += step) {
+          let sum = 0;
+          for (let j = 0; j < step && i + j < endSample; j += 4) {
+            // Simple low-pass emphasis
+            lp = lp + 0.15 * (data[i + j] - lp);
+            sum += lp * lp;
+          }
+          env.push(Math.sqrt(sum));
         }
-        state.pauseOffset = 0;
-        onBuffersUpdated();
-        el.statusPill.textContent = 'Готово';
-      } catch (err) {
-        alert('Не удалось прочитать аудиофайл. Попробуйте MP3, WAV или OGG.');
-        el.statusPill.textContent = 'Ошибка файла';
+
+        // Autocorrelation for BPM range 75..160
+        let bestBpm = 120;
+        let bestCorr = -Infinity;
+        for (let bpm = 75; bpm <= 160; bpm++) {
+          const lag = Math.round((60 / bpm) * 100);
+          let corr = 0;
+          for (let i = 0; i < env.length - lag; i++) {
+            corr += env[i] * env[i + lag];
+          }
+          if (corr > bestCorr) {
+            bestCorr = corr;
+            bestBpm = bpm;
+          }
+        }
+        return bestBpm;
+      } catch (e) {
+        return 120;
       }
     }
 
-    function extractPeaks(buffer, buckets = 180) {
+    function extractPeaks(buffer, buckets = 800) {
       if (!buffer) return [];
       const chan = buffer.getChannelData(0);
       const step = Math.floor(chan.length / buckets) || 1;
@@ -915,74 +1167,442 @@
       return peaks;
     }
 
-    function getMixTimings() {
-      const durA = state.bufferA ? state.bufferA.duration / state.rateA : 0;
-      const durB = state.bufferB ? state.bufferB.duration / state.rateB : 0;
+    // Soft Lo-Fi / Ambient Demo Generator (pleasant, warm, zero harsh highs)
+    function createDemoBuffer(ctx, bpm, chordProgression, variant = 0) {
+      const sampleRate = ctx.sampleRate;
+      const duration = 22;
+      const length = sampleRate * duration;
+      const buffer = ctx.createBuffer(2, length, sampleRate);
+      const beatLen = 60 / bpm;
+      const barLen = beatLen * 4;
+      const alpha = 0.08;
 
-      const maxOutOffset = Math.max(2, durA - 1);
-      const outOffset = Math.min(state.outOffsetFromEnd, maxOutOffset);
-      const cfStartOnMix = Math.max(0, durA - outOffset);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buffer.getChannelData(ch);
+        let lpState = 0;
+        let noiseLp = 0;
 
-      const inOffsetB = Math.min(state.inOffsetB, Math.max(0, durB - 2));
-      const usableDurB = Math.max(1, durB - inOffsetB);
+        for (let i = 0; i < length; i++) {
+          const t = i / sampleRate;
+          const beatPos = (t % beatLen) / beatLen;
+          const barIndex = Math.floor(t / barLen) % chordProgression.length;
+          const chord = chordProgression[barIndex];
+          const edgeEnv = Math.min(1, t / 0.35) * Math.min(1, (duration - t) / 0.35);
 
-      const cfDur = Math.min(state.cfDuration, outOffset, usableDurB);
-      const totalDuration = cfStartOnMix + usableDurB;
+          // Soft sub kick
+          const kickEnv = Math.exp(-beatPos * 11) * (1 - Math.exp(-beatPos * 120));
+          const kickFreq = 90 * Math.exp(-beatPos * 15) + 44;
+          const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.36;
 
-      return { durA, durB, cfStartOnMix, inOffsetB, usableDurB, cfDur, totalDuration };
+          // Warm bass
+          const bassRoot = chord[0] * 0.5;
+          const bassEnv = 0.72 + 0.28 * Math.sin(2 * Math.PI * (t / beatLen));
+          const bass = Math.sin(2 * Math.PI * bassRoot * t) * 0.21 * bassEnv;
+
+          // Warm Rhodes chords
+          const chordBeatPos = (t % barLen) / barLen;
+          const chordEnv = Math.sin(Math.min(1, chordBeatPos * 6) * Math.PI * 0.5) * Math.exp(-chordBeatPos * 1.5);
+          let keys = 0;
+          for (let n = 0; n < chord.length; n++) {
+            const detune = (ch === 0 ? -0.35 : 0.35) + Math.sin(t * 0.7 + n + variant) * 0.25;
+            const freq = chord[n] + detune;
+            keys += Math.sin(2 * Math.PI * freq * t) * 0.65;
+            keys += Math.sin(2 * Math.PI * freq * 2 * t) * 0.1 * Math.exp(-chordBeatPos * 4);
+          }
+          keys = (keys / chord.length) * 0.23 * chordEnv;
+
+          // Filtered soft brush shaker
+          const offBeatPos = ((t + beatLen * 0.5) % beatLen) / beatLen;
+          const rawNoise = Math.random() * 2 - 1;
+          noiseLp = noiseLp + 0.11 * (rawNoise - noiseLp);
+          const shakerEnv = Math.exp(-offBeatPos * 28) * (1 - Math.exp(-offBeatPos * 150));
+          const shaker = noiseLp * shakerEnv * 0.07;
+
+          const rawMix = (kick + bass + keys + shaker) * edgeEnv;
+          lpState = lpState + alpha * (rawMix - lpState);
+          data[i] = Math.tanh(lpState * 1.4) * 0.7;
+        }
+      }
+      return buffer;
     }
 
-    function onBuffersUpdated() {
-      state.peaksA = extractPeaks(state.bufferA);
-      state.peaksB = extractPeaks(state.bufferB);
+    function makeTrackObject(name, buffer, manualBpm = null) {
+      return {
+        id: Math.random().toString(36).slice(2, 9),
+        name,
+        buffer,
+        peaks: extractPeaks(buffer, 900),
+        bpm: manualBpm || detectBPM(buffer),
+        rate: 1.0,
+        eq: { low: 0, mid: 0, high: 0 }
+      };
+    }
 
-      if (state.bufferA) {
-        const dA = state.bufferA.duration / state.rateA;
-        el.durA.textContent = formatTime(dA);
-        el.outOffsetRange.max = Math.max(4, Math.floor(dA - 1));
+    function rebuildTransitions() {
+      const needed = Math.max(0, state.tracks.length - 1);
+      while (state.transitions.length < needed) {
+        state.transitions.push({
+          outOffsetFromEnd: 8.0,
+          inOffset: 0.0,
+          cfDuration: 6.0,
+          curve: 'equal'
+        });
       }
-      if (state.bufferB) {
-        const dB = state.bufferB.duration / state.rateB;
-        el.durB.textContent = formatTime(dB);
-        el.inOffsetRange.max = Math.max(2, Math.floor(dB - 2));
+      if (state.transitions.length > needed) {
+        state.transitions.length = needed;
+      }
+      if (state.activeTransIdx >= needed) {
+        state.activeTransIdx = Math.max(0, needed - 1);
+      }
+    }
+
+    function loadDemoPlaylist() {
+      stopPlayback();
+      const ctx = getAudioContext();
+
+      const chords1 = [
+        [174.61, 220.00, 261.63, 329.63],
+        [164.81, 196.00, 246.94, 293.66],
+        [146.83, 174.61, 220.00, 261.63],
+        [130.81, 164.81, 196.00, 246.94]
+      ];
+      const chords2 = [
+        [220.00, 261.63, 329.63, 392.00],
+        [174.61, 220.00, 261.63, 329.63],
+        [130.81, 164.81, 196.00, 246.94],
+        [196.00, 246.94, 293.66, 329.63]
+      ];
+      const chords3 = [
+        [146.83, 174.61, 220.00, 261.63],
+        [196.00, 246.94, 293.66, 349.23],
+        [130.81, 164.81, 196.00, 246.94],
+        [164.81, 196.00, 246.94, 329.63]
+      ];
+
+      state.tracks = [
+        makeTrackObject('Sunset Rhodes (Lo-Fi)', createDemoBuffer(ctx, 94, chords1, 0), 94),
+        makeTrackObject('Midnight Velvet', createDemoBuffer(ctx, 96, chords2, 1), 96),
+        makeTrackObject('Afterglow Breeze', createDemoBuffer(ctx, 95, chords3, 2), 95)
+      ];
+      state.transitions = [
+        { outOffsetFromEnd: 8.0, inOffset: 0.0, cfDuration: 6.5, curve: 'equal' },
+        { outOffsetFromEnd: 8.0, inOffset: 1.0, cfDuration: 6.5, curve: 'bassswap' }
+      ];
+      state.activeTransIdx = 0;
+      state.pauseOffset = 0;
+      state.cueA = 14.0;
+      state.cueB = 0.0;
+      refreshAll();
+    }
+
+    async function handleAddFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      stopPlayback();
+      const ctx = getAudioContext();
+      el.statusPill.textContent = 'Загрузка треков...';
+
+      for (const file of fileList) {
+        try {
+          const arr = await file.arrayBuffer();
+          const buf = await ctx.decodeAudioData(arr);
+          const cleanName = file.name.replace(/\.[^/.]+$/, '');
+          state.tracks.push(makeTrackObject(cleanName, buf));
+        } catch (e) {
+          alert(`Не удалось открыть файл: ${file.name}`);
+        }
       }
 
-      updateUIValues();
+      rebuildTransitions();
+      if (state.tracks.length >= 2) {
+        state.activeTransIdx = Math.max(0, state.tracks.length - 2);
+      }
+      refreshAll();
+      el.statusPill.textContent = 'Готово';
+    }
+
+    // Calculate full playlist timeline segments
+    function computeTimeline() {
+      const items = [];
+      if (!state.tracks.length) return { items, totalDuration: 0 };
+
+      let currentStartOnMix = 0;
+
+      for (let i = 0; i < state.tracks.length; i++) {
+        const tr = state.tracks[i];
+        const rawDur = tr.buffer.duration / tr.rate;
+
+        // Entry trim from previous transition
+        const prevTrans = i > 0 ? state.transitions[i - 1] : null;
+        const inOffset = prevTrans ? Math.min(prevTrans.inOffset, Math.max(0, rawDur - 1)) : 0;
+
+        // Exit point for next transition
+        const nextTrans = i < state.tracks.length - 1 ? state.transitions[i] : null;
+        const usableDur = Math.max(0.5, rawDur - inOffset);
+
+        let cfOutDur = 0;
+        let outOffsetFromEnd = 0;
+        let playEndInTrack = rawDur;
+
+        if (nextTrans) {
+          outOffsetFromEnd = Math.min(nextTrans.outOffsetFromEnd, Math.max(0.5, usableDur - 0.5));
+          const nextTr = state.tracks[i + 1];
+          const nextRawDur = nextTr.buffer.duration / nextTr.rate;
+          const nextInOffset = Math.min(nextTrans.inOffset, Math.max(0, nextRawDur - 1));
+          const nextUsableDur = Math.max(0.5, nextRawDur - nextInOffset);
+
+          cfOutDur = Math.min(nextTrans.cfDuration, outOffsetFromEnd, nextUsableDur);
+          playEndInTrack = (rawDur - outOffsetFromEnd) + cfOutDur;
+        }
+
+        const segmentPlayDur = Math.max(0.2, playEndInTrack - inOffset);
+        const cfInDur = (i > 0 && items[i - 1]) ? items[i - 1].cfOutDur : 0;
+
+        items.push({
+          trackIndex: i,
+          track: tr,
+          mixStart: currentStartOnMix,
+          mixEnd: currentStartOnMix + segmentPlayDur,
+          inOffset,
+          playEndInTrack,
+          segmentPlayDur,
+          cfInDur,
+          cfOutDur,
+          outOffsetFromEnd,
+          curveOut: nextTrans ? nextTrans.curve : 'equal'
+        });
+
+        if (nextTrans) {
+          // Next track starts when crossfade begins
+          currentStartOnMix = (currentStartOnMix + segmentPlayDur) - cfOutDur;
+        } else {
+          currentStartOnMix += segmentPlayDur;
+        }
+      }
+
+      return { items, totalDuration: currentStartOnMix };
+    }
+
+    function refreshAll() {
+      renderQueue();
+      renderTransitionTabs();
+      renderVisualTimeline();
+      syncDecksFromState();
       drawWaveforms();
     }
 
-    function updateUIValues() {
-      const t = getMixTimings();
-      el.outOffsetVal.textContent = `${state.outOffsetFromEnd.toFixed(1)} сек`;
-      el.inOffsetVal.textContent = `${state.inOffsetB.toFixed(1)} сек`;
-      el.cfDurationVal.textContent = `${t.cfDur.toFixed(1)} сек`;
-      el.rateAVal.textContent = `${state.rateA.toFixed(2)}x`;
-      el.rateBVal.textContent = `${state.rateB.toFixed(2)}x`;
+    function renderQueue() {
+      const tl = computeTimeline();
+      el.trackCount.textContent = state.tracks.length;
+      el.totalPlaylistDur.textContent = formatTime(tl.totalDuration);
+      el.endTimeLabel.textContent = formatTime(tl.totalDuration);
+      el.seekBar.max = tl.totalDuration || 100;
 
-      el.outPointLabel.textContent = formatTime(t.cfStartOnMix);
-      el.inPointLabel.textContent = formatTime(t.inOffsetB);
-      el.totalMixDur.textContent = formatTime(t.totalDuration);
-      el.endTimeLabel.textContent = formatTime(t.totalDuration);
-      el.seekBar.max = t.totalDuration || 100;
+      el.queueList.innerHTML = '';
+      state.tracks.forEach((tr, idx) => {
+        const isPair = (idx === state.activeTransIdx || idx === state.activeTransIdx + 1);
+        const row = document.createElement('div');
+        row.className = `queue-item ${isPair ? 'active-pair' : ''}`;
 
-      ['Low', 'Mid', 'High'].forEach(band => {
-        const key = band.toLowerCase();
-        document.getElementById(`eqA${band}Val`).textContent = `${state.eqA[key]} dB`;
-        document.getElementById(`eqB${band}Val`).textContent = `${state.eqB[key]} dB`;
+        row.innerHTML = `
+          <div class="queue-left">
+            <span class="track-num">${idx + 1}</span>
+            <div class="editable-name-wrap">
+              <input type="text" class="track-name-input" value="${escapeHtml(tr.name)}" data-idx="${idx}" title="Нажмите, чтобы переименовать" />
+            </div>
+            <span class="badge-pill">${formatTime(tr.buffer.duration / tr.rate)}</span>
+            <span class="badge-pill">~${Math.round(tr.bpm * tr.rate)} BPM</span>
+          </div>
+          <div class="queue-actions">
+            <button type="button" class="icon-btn" data-action="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Выше">↑</button>
+            <button type="button" class="icon-btn" data-action="down" data-idx="${idx}" ${idx === state.tracks.length - 1 ? 'disabled' : ''} title="Ниже">↓</button>
+            <button type="button" class="icon-btn danger" data-action="del" data-idx="${idx}" ${state.tracks.length <= 2 ? 'disabled' : ''} title="Удалить">✕</button>
+          </div>
+        `;
+        el.queueList.appendChild(row);
+      });
+
+      // Rename listeners in queue
+      el.queueList.querySelectorAll('.track-name-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          state.tracks[idx].name = e.target.value;
+          if (idx === state.activeTransIdx) el.editTitleA.value = e.target.value;
+          if (idx === state.activeTransIdx + 1) el.editTitleB.value = e.target.value;
+          renderTransitionTabs();
+          renderVisualTimeline();
+        });
+      });
+
+      // Reorder / Delete listeners
+      el.queueList.querySelectorAll('.icon-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          const act = btn.dataset.action;
+          stopPlayback();
+          if (act === 'up' && idx > 0) {
+            [state.tracks[idx - 1], state.tracks[idx]] = [state.tracks[idx], state.tracks[idx - 1]];
+          } else if (act === 'down' && idx < state.tracks.length - 1) {
+            [state.tracks[idx + 1], state.tracks[idx]] = [state.tracks[idx], state.tracks[idx + 1]];
+          } else if (act === 'del' && state.tracks.length > 2) {
+            state.tracks.splice(idx, 1);
+            rebuildTransitions();
+          }
+          refreshAll();
+        });
       });
     }
 
-    function drawWaveforms(currentMixTime = state.pauseOffset) {
-      const t = getMixTimings();
-      drawSingleWaveform(el.canvasA, state.peaksA, '#1db954', 'A', t, currentMixTime);
-      drawSingleWaveform(el.canvasB, state.peaksB, '#3b82f6', 'B', t, currentMixTime);
+    function renderTransitionTabs() {
+      el.transitionTabs.innerHTML = '';
+      for (let i = 0; i < state.transitions.length; i++) {
+        const tA = state.tracks[i];
+        const tB = state.tracks[i + 1];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `trans-tab ${i === state.activeTransIdx ? 'active' : ''}`;
+        btn.textContent = `Стык #${i + 1}: ${shortName(tA.name)} → ${shortName(tB.name)}`;
+        btn.addEventListener('click', () => {
+          state.activeTransIdx = i;
+          state.cueA = Math.max(0, (tA.buffer.duration / tA.rate) - state.transitions[i].outOffsetFromEnd - 2);
+          state.cueB = state.transitions[i].inOffset;
+          refreshAll();
+        });
+        el.transitionTabs.appendChild(btn);
+      }
     }
 
-    function drawSingleWaveform(canvas, peaks, color, deck, t, currentMixTime) {
-      const rect = canvas.parentElement.getBoundingClientRect();
+    function renderVisualTimeline() {
+      const tl = computeTimeline();
+      el.visualTimeline.innerHTML = '';
+      if (tl.totalDuration <= 0) return;
+
+      const colors = [
+        'rgba(29, 185, 84, 0.32)',
+        'rgba(59, 130, 246, 0.32)',
+        'rgba(168, 85, 247, 0.32)',
+        'rgba(245, 158, 11, 0.32)'
+      ];
+
+      tl.items.forEach((item, idx) => {
+        const leftPct = (item.mixStart / tl.totalDuration) * 100;
+        const widthPct = (item.segmentPlayDur / tl.totalDuration) * 100;
+        const seg = document.createElement('div');
+        seg.className = 'timeline-seg';
+        seg.style.left = `${leftPct}%`;
+        seg.style.width = `${widthPct}%`;
+        seg.style.background = colors[idx % colors.length];
+        seg.textContent = `${idx + 1}. ${item.track.name}`;
+        el.visualTimeline.appendChild(seg);
+      });
+    }
+
+    function syncDecksFromState() {
+      if (state.tracks.length < 2) return;
+      const idxA = state.activeTransIdx;
+      const idxB = state.activeTransIdx + 1;
+      const trA = state.tracks[idxA];
+      const trB = state.tracks[idxB];
+      const trans = state.transitions[idxA];
+      const tl = computeTimeline();
+      const itemA = tl.items[idxA];
+      const itemB = tl.items[idxB];
+
+      el.badgeA.textContent = `Трек #${idxA + 1} • Уходящий`;
+      el.badgeB.textContent = `Трек #${idxB + 1} • Входящий`;
+      el.activePairLabel.textContent = `#${idxA + 1} → #${idxB + 1}`;
+
+      el.editTitleA.value = trA.name;
+      el.editTitleB.value = trB.name;
+
+      const durA = trA.buffer.duration / trA.rate;
+      const durB = trB.buffer.duration / trB.rate;
+
+      el.durA.textContent = formatTime(durA);
+      el.durB.textContent = formatTime(durB);
+
+      el.bpmALabel.textContent = `BPM: ~${Math.round(trA.bpm * trA.rate)}`;
+      el.bpmBLabel.textContent = `BPM: ~${Math.round(trB.bpm * trB.rate)}`;
+
+      el.outOffsetRange.max = Math.max(2, Math.floor(durA - 1));
+      el.outOffsetRange.value = trans.outOffsetFromEnd;
+      el.outOffsetVal.textContent = `${trans.outOffsetFromEnd.toFixed(1)} сек`;
+
+      el.inOffsetRange.max = Math.max(2, Math.floor(durB - 1));
+      el.inOffsetRange.value = trans.inOffset;
+      el.inOffsetVal.textContent = `${trans.inOffset.toFixed(1)} сек`;
+
+      el.cfDurationRange.value = trans.cfDuration;
+      el.cfDurationVal.textContent = `${itemA.cfOutDur.toFixed(1)} сек`;
+
+      el.outPointLabel.textContent = formatTimePrecise(durA - itemA.outOffsetFromEnd);
+      el.inPointLabel.textContent = formatTimePrecise(itemB.inOffset);
+
+      state.cueA = Math.max(0, Math.min(state.cueA, durA));
+      state.cueB = Math.max(0, Math.min(state.cueB, durB));
+      el.cueTimeA.textContent = formatTimePrecise(state.cueA);
+      el.cueTimeB.textContent = formatTimePrecise(state.cueB);
+      el.cursorALabel.textContent = formatTimePrecise(state.cueA);
+      el.cursorBLabel.textContent = formatTimePrecise(state.cueB);
+
+      el.rateARange.value = trA.rate;
+      el.rateAVal.textContent = `${trA.rate.toFixed(3)}x`;
+      el.rateBRange.value = trB.rate;
+      el.rateBVal.textContent = `${trB.rate.toFixed(3)}x`;
+
+      ['Low', 'Mid', 'High'].forEach(band => {
+        const key = band.toLowerCase();
+        document.getElementById(`eqA${band}`).value = trA.eq[key];
+        document.getElementById(`eqA${band}Val`).textContent = `${trA.eq[key]} dB`;
+        document.getElementById(`eqB${band}`).value = trB.eq[key];
+        document.getElementById(`eqB${band}Val`).textContent = `${trB.eq[key]} dB`;
+      });
+
+      document.querySelectorAll('.curve-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.curve === trans.curve);
+      });
+    }
+
+    // Draw Zoomable Waveforms
+    function drawWaveforms(currentMixTime = state.pauseOffset) {
+      if (state.tracks.length < 2) return;
+      const idxA = state.activeTransIdx;
+      const idxB = state.activeTransIdx + 1;
+      const tl = computeTimeline();
+      const itemA = tl.items[idxA];
+      const itemB = tl.items[idxB];
+
+      drawDeckWaveform({
+        canvas: el.canvasA,
+        inner: el.innerA,
+        track: state.tracks[idxA],
+        item: itemA,
+        zoom: state.zoomA,
+        cueTime: state.cueA,
+        color: '#1db954',
+        deck: 'A',
+        currentMixTime
+      });
+
+      drawDeckWaveform({
+        canvas: el.canvasB,
+        inner: el.innerB,
+        track: state.tracks[idxB],
+        item: itemB,
+        zoom: state.zoomB,
+        cueTime: state.cueB,
+        color: '#3b82f6',
+        deck: 'B',
+        currentMixTime
+      });
+    }
+
+    function drawDeckWaveform({ canvas, inner, track, item, zoom, cueTime, color, deck, currentMixTime }) {
+      inner.style.width = `${zoom * 100}%`;
+      const rect = inner.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
+
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
 
@@ -990,68 +1610,98 @@
       const h = rect.height;
       ctx.clearRect(0, 0, w, h);
 
-      if (!peaks.length) return;
-
-      const dur = deck === 'A' ? t.durA : t.durB;
+      const dur = track.buffer.duration / track.rate;
       if (dur <= 0) return;
 
+      // Crossfade highlight zone
       if (deck === 'A') {
-        const xStart = (t.cfStartOnMix / dur) * w;
-        const xEnd = ((t.cfStartOnMix + t.cfDur) / dur) * w;
+        const cfStartTrack = dur - item.outOffsetFromEnd;
+        const cfEndTrack = cfStartTrack + item.cfOutDur;
+        const xStart = (cfStartTrack / dur) * w;
+        const xEnd = (cfEndTrack / dur) * w;
+
+        // Trimmed out tail
+        if (xEnd < w) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+          ctx.fillRect(xEnd, 0, w - xEnd, h);
+        }
+
         const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
-        grad.addColorStop(0, 'rgba(29, 185, 84, 0.25)');
-        grad.addColorStop(1, 'rgba(29, 185, 84, 0.02)');
+        grad.addColorStop(0, 'rgba(29, 185, 84, 0.28)');
+        grad.addColorStop(1, 'rgba(29, 185, 84, 0.03)');
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
         ctx.strokeStyle = '#1ed760';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(xStart, 10);
-        ctx.lineTo(xEnd, h - 10);
+        ctx.moveTo(xStart, 12);
+        ctx.lineTo(xEnd, h - 12);
         ctx.stroke();
       } else {
-        const xStart = (t.inOffsetB / dur) * w;
-        const xEnd = ((t.inOffsetB + t.cfDur) / dur) * w;
+        const xStart = (item.inOffset / dur) * w;
+        const xEnd = ((item.inOffset + item.cfInDur) / dur) * w;
 
+        // Skipped intro
         if (xStart > 0) {
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
           ctx.fillRect(0, 0, xStart, h);
         }
 
         const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
         grad.addColorStop(0, 'rgba(59, 130, 246, 0.05)');
-        grad.addColorStop(1, 'rgba(59, 130, 246, 0.28)');
+        grad.addColorStop(1, 'rgba(59, 130, 246, 0.3)');
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
         ctx.strokeStyle = '#60a5fa';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(xStart, h - 10);
-        ctx.lineTo(xEnd, 10);
+        ctx.moveTo(xStart, h - 12);
+        ctx.lineTo(xEnd, 12);
         ctx.stroke();
       }
 
+      // Draw Waveform Bars
+      const peaks = track.peaks;
       const barWidth = w / peaks.length;
       for (let i = 0; i < peaks.length; i++) {
-        const barH = Math.max(3, peaks[i] * (h * 0.78));
+        const barH = Math.max(2, peaks[i] * (h * 0.76));
         const x = i * barWidth;
         const y = (h - barH) / 2;
         ctx.fillStyle = color;
         ctx.globalAlpha = 0.85;
-        ctx.fillRect(x + 0.5, y, Math.max(1.5, barWidth - 1.5), barH);
+        ctx.fillRect(x, y, Math.max(1, barWidth - 0.8), barH);
       }
       ctx.globalAlpha = 1;
 
-      let localTime = -1;
-      if (deck === 'A' && currentMixTime <= t.cfStartOnMix + t.cfDur) {
-        localTime = currentMixTime;
-      } else if (deck === 'B' && currentMixTime >= t.cfStartOnMix) {
-        localTime = t.inOffsetB + (currentMixTime - t.cfStartOnMix);
+      // Time Grid Ticks (helpful when zoomed in)
+      const secStep = zoom >= 4 ? 2 : (zoom >= 2 ? 5 : 10);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.font = '10px sans-serif';
+      for (let s = secStep; s < dur; s += secStep) {
+        const gx = (s / dur) * w;
+        ctx.fillRect(gx, h - 6, 1, 6);
+        if (zoom >= 2) {
+          ctx.fillText(formatTime(s), gx + 3, h - 4);
+        }
       }
 
-      if (localTime >= 0 && localTime <= dur) {
+      // Cue Cursor Marker (Amber dashed line)
+      const cueX = (cueTime / dur) * w;
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cueX, 0);
+      ctx.lineTo(cueX, h);
+      ctx.stroke();
+      ctx.restore();
+
+      // Active Playback Playhead (White solid line)
+      if (currentMixTime >= item.mixStart && currentMixTime <= item.mixEnd) {
+        const localTime = item.inOffset + (currentMixTime - item.mixStart);
         const px = (localTime / dur) * w;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
@@ -1062,31 +1712,55 @@
       }
     }
 
-    function scheduleMixGraph(audioCtx, destination, offsetSeconds = 0) {
-      const t = getMixTimings();
+    // Build Multi-Track Web Audio Graph (Live & Offline Export)
+    function scheduleFullMixGraph(audioCtx, destination, offsetSeconds = 0) {
+      const tl = computeTimeline();
       const now = audioCtx.currentTime;
       const nodes = [];
+      const steps = 64;
 
-      function setupDeckChain(buffer, rate, eqSettings) {
+      function getCurves(curveType) {
+        const curveOut = new Float32Array(steps);
+        const curveIn = new Float32Array(steps);
+        for (let i = 0; i < steps; i++) {
+          const p = i / (steps - 1);
+          if (curveType === 'linear') {
+            curveOut[i] = 1 - p;
+            curveIn[i] = p;
+          } else if (curveType === 'exp') {
+            curveOut[i] = Math.pow(1 - p, 2.2);
+            curveIn[i] = Math.pow(p, 0.65);
+          } else {
+            curveOut[i] = Math.cos(p * 0.5 * Math.PI);
+            curveIn[i] = Math.sin(p * 0.5 * Math.PI);
+          }
+        }
+        return { curveOut, curveIn };
+      }
+
+      tl.items.forEach((item, idx) => {
+        if (offsetSeconds >= item.mixEnd) return;
+
+        const tr = item.track;
         const src = audioCtx.createBufferSource();
-        src.buffer = buffer;
-        src.playbackRate.value = rate;
+        src.buffer = tr.buffer;
+        src.playbackRate.value = tr.rate;
 
         const low = audioCtx.createBiquadFilter();
         low.type = 'lowshelf';
         low.frequency.value = 220;
-        low.gain.value = eqSettings.low;
+        low.gain.value = tr.eq.low;
 
         const mid = audioCtx.createBiquadFilter();
         mid.type = 'peaking';
         mid.frequency.value = 1000;
         mid.Q.value = 1.0;
-        mid.gain.value = eqSettings.mid;
+        mid.gain.value = tr.eq.mid;
 
         const high = audioCtx.createBiquadFilter();
         high.type = 'highshelf';
         high.frequency.value = 4000;
-        high.gain.value = eqSettings.high;
+        high.gain.value = tr.eq.high;
 
         const gainNode = audioCtx.createGain();
 
@@ -1095,118 +1769,124 @@
         mid.connect(high);
         high.connect(gainNode);
         gainNode.connect(destination);
-
         nodes.push(src);
-        return { src, gainNode, low };
-      }
 
-      const steps = 64;
-      const curveOut = new Float32Array(steps);
-      const curveIn = new Float32Array(steps);
+        const segStartRel = Math.max(0, item.mixStart - offsetSeconds);
+        const skipIntoSeg = Math.max(0, offsetSeconds - item.mixStart);
+        const startPosBuffer = (item.inOffset + skipIntoSeg) * tr.rate;
+        const playDurMix = item.segmentPlayDur - skipIntoSeg;
 
-      for (let i = 0; i < steps; i++) {
-        const p = i / (steps - 1);
-        if (state.curve === 'linear') {
-          curveOut[i] = 1 - p;
-          curveIn[i] = p;
-        } else if (state.curve === 'exp') {
-          curveOut[i] = Math.pow(1 - p, 2.2);
-          curveIn[i] = Math.pow(p, 0.65);
-        } else {
-          curveOut[i] = Math.cos(p * 0.5 * Math.PI);
-          curveIn[i] = Math.sin(p * 0.5 * Math.PI);
-        }
-      }
+        // Default gain = 1
+        gainNode.gain.setValueAtTime(1, now + segStartRel);
 
-      const deckAEndOnMix = t.cfStartOnMix + t.cfDur;
-      if (state.bufferA && offsetSeconds < deckAEndOnMix) {
-        const chainA = setupDeckChain(state.bufferA, state.rateA, state.eqA);
-        const startPosBufferA = offsetSeconds * state.rateA;
-        const playDurA = deckAEndOnMix - offsetSeconds;
+        // Fade In (from previous transition)
+        if (item.cfInDur > 0.05) {
+          const prevCurveType = tl.items[idx - 1].curveOut;
+          const { curveIn } = getCurves(prevCurveType);
+          const cfInStartMix = item.mixStart;
+          const cfInEndMix = item.mixStart + item.cfInDur;
 
-        chainA.gainNode.gain.setValueAtTime(1, now);
-
-        if (t.cfDur > 0.05) {
-          const cfStartRel = t.cfStartOnMix - offsetSeconds;
-          if (cfStartRel >= 0) {
-            chainA.gainNode.gain.setValueCurveAtTime(curveOut, now + cfStartRel, t.cfDur);
-            if (state.curve === 'bassswap') {
-              chainA.low.gain.setValueAtTime(state.eqA.low, now + cfStartRel);
-              chainA.low.gain.linearRampToValueAtTime(-24, now + cfStartRel + t.cfDur * 0.55);
+          if (offsetSeconds <= cfInStartMix) {
+            gainNode.gain.setValueAtTime(0, now + segStartRel);
+            gainNode.gain.setValueCurveAtTime(curveIn, now + segStartRel, item.cfInDur);
+            if (prevCurveType === 'bassswap') {
+              low.gain.setValueAtTime(-24, now + segStartRel);
+              low.gain.setValueAtTime(-24, now + segStartRel + item.cfInDur * 0.45);
+              low.gain.linearRampToValueAtTime(tr.eq.low, now + segStartRel + item.cfInDur);
             }
-          } else {
-            const elapsedCf = -cfStartRel;
-            const remainingCf = Math.max(0.05, t.cfDur - elapsedCf);
-            const ratio = Math.min(1, elapsedCf / t.cfDur);
-            const startIdx = Math.floor(ratio * (steps - 1));
-            const subCurve = curveOut.slice(startIdx);
-            if (subCurve.length >= 2) {
-              chainA.gainNode.gain.setValueCurveAtTime(subCurve, now, remainingCf);
-            }
+          } else if (offsetSeconds < cfInEndMix) {
+            const elapsed = offsetSeconds - cfInStartMix;
+            const rem = Math.max(0.05, item.cfInDur - elapsed);
+            const startIdx = Math.floor((elapsed / item.cfInDur) * (steps - 1));
+            const sub = curveIn.slice(startIdx);
+            if (sub.length >= 2) gainNode.gain.setValueCurveAtTime(sub, now, rem);
           }
         }
 
-        chainA.src.start(now, startPosBufferA, playDurA * state.rateA);
-      }
+        // Fade Out (into next transition)
+        if (item.cfOutDur > 0.05) {
+          const { curveOut } = getCurves(item.curveOut);
+          const cfOutStartMix = item.mixEnd - item.cfOutDur;
 
-      if (state.bufferB && offsetSeconds < t.totalDuration) {
-        const chainB = setupDeckChain(state.bufferB, state.rateB, state.eqB);
-
-        if (offsetSeconds < t.cfStartOnMix) {
-          const delayUntilB = t.cfStartOnMix - offsetSeconds;
-          chainB.gainNode.gain.setValueAtTime(0, now);
-          if (t.cfDur > 0.05) {
-            chainB.gainNode.gain.setValueCurveAtTime(curveIn, now + delayUntilB, t.cfDur);
-            if (state.curve === 'bassswap') {
-              chainB.low.gain.setValueAtTime(-24, now + delayUntilB);
-              chainB.low.gain.setValueAtTime(-24, now + delayUntilB + t.cfDur * 0.45);
-              chainB.low.gain.linearRampToValueAtTime(state.eqB.low, now + delayUntilB + t.cfDur);
+          if (offsetSeconds <= cfOutStartMix) {
+            const relStart = cfOutStartMix - offsetSeconds;
+            gainNode.gain.setValueCurveAtTime(curveOut, now + relStart, item.cfOutDur);
+            if (item.curveOut === 'bassswap') {
+              low.gain.setValueAtTime(tr.eq.low, now + relStart);
+              low.gain.linearRampToValueAtTime(-24, now + relStart + item.cfOutDur * 0.55);
             }
-          } else {
-            chainB.gainNode.gain.setValueAtTime(1, now + delayUntilB);
+          } else if (offsetSeconds < item.mixEnd) {
+            const elapsed = offsetSeconds - cfOutStartMix;
+            const rem = Math.max(0.05, item.cfOutDur - elapsed);
+            const startIdx = Math.floor((elapsed / item.cfOutDur) * (steps - 1));
+            const sub = curveOut.slice(startIdx);
+            if (sub.length >= 2) gainNode.gain.setValueCurveAtTime(sub, now, rem);
           }
-          chainB.src.start(now + delayUntilB, t.inOffsetB * state.rateB);
-        } else {
-          const elapsedInB = offsetSeconds - t.cfStartOnMix;
-          const startPosBufferB = (t.inOffsetB + elapsedInB) * state.rateB;
-
-          if (elapsedInB < t.cfDur && t.cfDur > 0.05) {
-            const remainingCf = Math.max(0.05, t.cfDur - elapsedInB);
-            const ratio = Math.min(1, elapsedInB / t.cfDur);
-            const startIdx = Math.floor(ratio * (steps - 1));
-            const subCurve = curveIn.slice(startIdx);
-            if (subCurve.length >= 2) {
-              chainB.gainNode.gain.setValueCurveAtTime(subCurve, now, remainingCf);
-            }
-          } else {
-            chainB.gainNode.gain.setValueAtTime(1, now);
-          }
-
-          chainB.src.start(now, startPosBufferB);
         }
-      }
+
+        src.start(now + segStartRel, startPosBuffer, playDurMix * tr.rate);
+      });
 
       return nodes;
     }
 
+    // Play a single track solo from its Cue cursor point
+    function playSoloCue(track, cueSeconds) {
+      stopPlayback(false);
+      const ctx = getAudioContext();
+      const src = ctx.createBufferSource();
+      src.buffer = track.buffer;
+      src.playbackRate.value = track.rate;
+
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowshelf';
+      low.frequency.value = 220;
+      low.gain.value = track.eq.low;
+
+      const mid = ctx.createBiquadFilter();
+      mid.type = 'peaking';
+      mid.frequency.value = 1000;
+      mid.gain.value = track.eq.mid;
+
+      const high = ctx.createBiquadFilter();
+      high.type = 'highshelf';
+      high.frequency.value = 4000;
+      high.gain.value = track.eq.high;
+
+      src.connect(low);
+      low.connect(mid);
+      mid.connect(high);
+      high.connect(ctx.destination);
+
+      src.start(ctx.currentTime, cueSeconds * track.rate);
+      state.activeNodes = [src];
+      state.isPlaying = true;
+      el.playPauseBtn.textContent = '❚❚';
+      el.zoneLabel.textContent = `Прослушка: ${shortName(track.name)} с ${formatTime(cueSeconds)}`;
+
+      src.onended = () => {
+        if (state.isPlaying) stopPlayback(false);
+      };
+    }
+
     function startPlayback(fromOffset = state.pauseOffset) {
-      if (!state.bufferA || !state.bufferB) return;
+      const tl = computeTimeline();
+      if (tl.totalDuration <= 0) return;
       stopPlayback(false);
 
       const ctx = getAudioContext();
-      const t = getMixTimings();
-      const clampedOffset = Math.max(0, Math.min(fromOffset, Math.max(0, t.totalDuration - 0.1)));
+      const clampedOffset = Math.max(0, Math.min(fromOffset, Math.max(0, tl.totalDuration - 0.1)));
 
       state.pauseOffset = clampedOffset;
       state.startTimeCtx = ctx.currentTime - clampedOffset;
-      state.activeNodes = scheduleMixGraph(ctx, ctx.destination, clampedOffset);
+      state.activeNodes = scheduleFullMixGraph(ctx, ctx.destination, clampedOffset);
       state.isPlaying = true;
       el.playPauseBtn.textContent = '❚❚';
 
       const tick = () => {
         if (!state.isPlaying) return;
         const current = ctx.currentTime - state.startTimeCtx;
-        if (current >= t.totalDuration) {
+        if (current >= tl.totalDuration) {
           stopPlayback(true);
           return;
         }
@@ -1214,12 +1894,12 @@
         el.seekBar.value = current;
         el.currentTimeLabel.textContent = formatTime(current);
 
-        if (current < t.cfStartOnMix) {
-          el.zoneLabel.textContent = 'Играет трек A';
-        } else if (current <= t.cfStartOnMix + t.cfDur) {
-          el.zoneLabel.textContent = 'Кроссфейд A → B';
-        } else {
-          el.zoneLabel.textContent = 'Играет трек B';
+        // Determine active zone status
+        const activeItems = tl.items.filter(it => current >= it.mixStart && current <= it.mixEnd);
+        if (activeItems.length > 1) {
+          el.zoneLabel.textContent = `Кроссфейд #${activeItems[0].trackIndex + 1} → #${activeItems[1].trackIndex + 1}`;
+        } else if (activeItems.length === 1) {
+          el.zoneLabel.textContent = `Играет #${activeItems[0].trackIndex + 1}: ${shortName(activeItems[0].track.name)}`;
         }
 
         drawWaveforms(current);
@@ -1247,109 +1927,149 @@
       }
     }
 
-    async function exportMixToWav() {
-      if (!state.bufferA || !state.bufferB) return;
+    // Export Mix to MP3 or WAV
+    async function exportAudio(format = 'mp3') {
+      const tl = computeTimeline();
+      if (tl.totalDuration <= 0) return;
       stopPlayback();
-      const t = getMixTimings();
-      if (t.totalDuration <= 0) return;
 
+      el.exportMp3Btn.disabled = true;
       el.exportWavBtn.disabled = true;
-      el.exportWavBtn.textContent = 'Рендеринг...';
+      el.statusPill.textContent = `Рендеринг ${format.toUpperCase()}...`;
 
       try {
         const sampleRate = 44100;
-        const length = Math.ceil(t.totalDuration * sampleRate);
+        const length = Math.ceil(tl.totalDuration * sampleRate);
         const offlineCtx = new OfflineAudioContext(2, length, sampleRate);
 
-        scheduleMixGraph(offlineCtx, offlineCtx.destination, 0);
-        const renderedBuffer = await offlineCtx.startRendering();
-        const wavBlob = audioBufferToWav(renderedBuffer);
+        scheduleFullMixGraph(offlineCtx, offlineCtx.destination, 0);
+        const rendered = await offlineCtx.startRendering();
 
-        const url = URL.createObjectURL(wavBlob);
+        let blob;
+        let ext;
+        if (format === 'mp3' && window.lamejs) {
+          blob = encodeMp3Blob(rendered);
+          ext = 'mp3';
+        } else {
+          blob = encodeWavBlob(rendered);
+          ext = 'wav';
+        }
+
+        const firstTitle = state.tracks[0]?.name || 'mix';
+        const lastTitle = state.tracks[state.tracks.length - 1]?.name || 'end';
+        const safeName = `automix_${firstTitle}_${lastTitle}`.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_').slice(0, 45);
+
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `automix_${el.titleA.textContent.slice(0, 15)}_${el.titleB.textContent.slice(0, 15)}.wav`;
+        a.download = `${safeName}.${ext}`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
+        el.statusPill.textContent = 'Файл скачан';
       } catch (err) {
-        alert('Ошибка при экспорте WAV.');
+        alert('Ошибка при создании аудиофайла.');
+        el.statusPill.textContent = 'Ошибка экспорта';
       } finally {
+        el.exportMp3Btn.disabled = false;
         el.exportWavBtn.disabled = false;
-        el.exportWavBtn.textContent = 'Скачать WAV';
       }
     }
 
-    function audioBufferToWav(buffer) {
-      const numChannels = buffer.numberOfChannels;
-      const sampleRate = buffer.sampleRate;
-      const format = 1;
-      const bitDepth = 16;
-      const samples = buffer.length;
-      const blockAlign = numChannels * (bitDepth / 8);
-      const byteRate = sampleRate * blockAlign;
-      const dataSize = samples * blockAlign;
-      const bufferSize = 44 + dataSize;
-      const arrayBuffer = new ArrayBuffer(bufferSize);
-      const view = new DataView(arrayBuffer);
+    function encodeMp3Blob(buffer) {
+      const mp3encoder = new lamejs.Mp3Encoder(2, buffer.sampleRate, 320);
+      const left = buffer.getChannelData(0);
+      const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+      const sampleBlockSize = 1152;
+      const mp3Data = [];
 
-      function writeString(offset, str) {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
+      const leftInt = new Int16Array(left.length);
+      const rightInt = new Int16Array(right.length);
+      for (let i = 0; i < left.length; i++) {
+        leftInt[i] = Math.max(-1, Math.min(1, left[i])) * 0x7FFF;
+        rightInt[i] = Math.max(-1, Math.min(1, right[i])) * 0x7FFF;
       }
 
-      writeString(0, 'RIFF');
+      for (let i = 0; i < leftInt.length; i += sampleBlockSize) {
+        const leftChunk = leftInt.subarray(i, i + sampleBlockSize);
+        const rightChunk = rightInt.subarray(i, i + sampleBlockSize);
+        const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+        if (mp3buf.length > 0) mp3Data.push(mp3buf);
+      }
+      const endBuf = mp3encoder.flush();
+      if (endBuf.length > 0) mp3Data.push(endBuf);
+
+      return new Blob(mp3Data, { type: 'audio/mp3' });
+    }
+
+    function encodeWavBlob(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const samples = buffer.length;
+      const blockAlign = numChannels * 2;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = samples * blockAlign;
+      const arrayBuffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(arrayBuffer);
+
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
       view.setUint32(4, 36 + dataSize, true);
-      writeString(8, 'WAVE');
-      writeString(12, 'fmt ');
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
       view.setUint32(16, 16, true);
-      view.setUint16(20, format, true);
+      view.setUint16(20, 1, true);
       view.setUint16(22, numChannels, true);
       view.setUint32(24, sampleRate, true);
       view.setUint32(28, byteRate, true);
       view.setUint16(32, blockAlign, true);
-      view.setUint16(34, bitDepth, true);
-      writeString(36, 'data');
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
       view.setUint32(40, dataSize, true);
 
-      const channels = [];
-      for (let i = 0; i < numChannels; i++) {
-        channels.push(buffer.getChannelData(i));
-      }
-
+      const ch0 = buffer.getChannelData(0);
+      const ch1 = numChannels > 1 ? buffer.getChannelData(1) : ch0;
       let offset = 44;
       for (let i = 0; i < samples; i++) {
-        for (let ch = 0; ch < numChannels; ch++) {
-          let sample = Math.max(-1, Math.min(1, channels[ch][i]));
-          sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
-          view.setInt16(offset, sample, true);
-          offset += 2;
-        }
+        view.setInt16(offset, Math.max(-1, Math.min(1, ch0[i])) * 0x7FFF, true);
+        view.setInt16(offset + 2, Math.max(-1, Math.min(1, ch1[i])) * 0x7FFF, true);
+        offset += 4;
       }
-
       return new Blob([arrayBuffer], { type: 'audio/wav' });
     }
 
-    // Event Listeners
-    el.fileA.addEventListener('change', e => handleFileUpload(e.target.files[0], 'A'));
-    el.fileB.addEventListener('change', e => handleFileUpload(e.target.files[0], 'B'));
-    el.loadDemoBtn.addEventListener('click', loadDemoTracks);
-    el.exportWavBtn.addEventListener('click', exportMixToWav);
+    function shortName(str) {
+      return str.length > 16 ? str.slice(0, 15) + '…' : str;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<').replace(/>/g, '>');
+    }
+
+    // Event Bindings
+    el.addTracksInput.addEventListener('change', e => {
+      handleAddFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    el.loadDemoBtn.addEventListener('click', loadDemoPlaylist);
+    el.exportMp3Btn.addEventListener('click', () => exportAudio('mp3'));
+    el.exportWavBtn.addEventListener('click', () => exportAudio('wav'));
 
     el.playPauseBtn.addEventListener('click', () => {
-      if (state.isPlaying) {
-        stopPlayback(false);
-      } else {
-        startPlayback(state.pauseOffset);
-      }
+      if (state.isPlaying) stopPlayback(false);
+      else startPlayback(state.pauseOffset);
     });
 
     el.previewTransitionBtn.addEventListener('click', () => {
-      const t = getMixTimings();
-      const previewStart = Math.max(0, t.cfStartOnMix - 3);
-      startPlayback(previewStart);
+      const tl = computeTimeline();
+      const itemA = tl.items[state.activeTransIdx];
+      if (!itemA) return;
+      const cfStartMix = itemA.mixEnd - itemA.cfOutDur;
+      startPlayback(Math.max(0, cfStartMix - 3));
     });
 
     el.seekBar.addEventListener('input', e => {
@@ -1357,91 +2077,201 @@
       state.pauseOffset = val;
       el.currentTimeLabel.textContent = formatTime(val);
       drawWaveforms(val);
-      if (state.isPlaying) {
-        startPlayback(val);
-      }
+      if (state.isPlaying) startPlayback(val);
     });
 
-    el.wrapA.addEventListener('click', e => {
-      if (!state.bufferA) return;
-      const rect = el.wrapA.getBoundingClientRect();
+    el.visualTimeline.addEventListener('click', e => {
+      const tl = computeTimeline();
+      if (tl.totalDuration <= 0) return;
+      const rect = el.visualTimeline.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const durA = state.bufferA.duration / state.rateA;
-      const clickedTime = ratio * durA;
-      const newOffsetFromEnd = Math.max(2, Math.min(durA - 1, durA - clickedTime));
-      state.outOffsetFromEnd = Number(newOffsetFromEnd.toFixed(1));
-      el.outOffsetRange.value = state.outOffsetFromEnd;
-      updateUIValues();
-      drawWaveforms();
-      if (state.isPlaying) startPlayback(state.pauseOffset);
+      const targetTime = ratio * tl.totalDuration;
+      state.pauseOffset = targetTime;
+      el.seekBar.value = targetTime;
+      el.currentTimeLabel.textContent = formatTime(targetTime);
+      drawWaveforms(targetTime);
+      if (state.isPlaying) startPlayback(targetTime);
     });
 
-    el.wrapB.addEventListener('click', e => {
-      if (!state.bufferB) return;
-      const rect = el.wrapB.getBoundingClientRect();
+    // Deck Title Editors
+    el.editTitleA.addEventListener('input', e => {
+      const tr = state.tracks[state.activeTransIdx];
+      if (!tr) return;
+      tr.name = e.target.value;
+      renderQueue();
+      renderTransitionTabs();
+      renderVisualTimeline();
+    });
+
+    el.editTitleB.addEventListener('input', e => {
+      const tr = state.tracks[state.activeTransIdx + 1];
+      if (!tr) return;
+      tr.name = e.target.value;
+      renderQueue();
+      renderTransitionTabs();
+      renderVisualTimeline();
+    });
+
+    // Zoom Buttons & Wheel Zoom
+    function setupZoomControls(groupEl, scrollEl, deckKey) {
+      groupEl.addEventListener('click', e => {
+        const btn = e.target.closest('.zoom-btn');
+        if (!btn) return;
+        groupEl.querySelectorAll('.zoom-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state[deckKey] = parseInt(btn.dataset.zoom, 10);
+        drawWaveforms();
+      });
+
+      scrollEl.addEventListener('wheel', e => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const levels = [1, 2, 4, 8];
+          let idx = levels.indexOf(state[deckKey]);
+          idx = e.deltaY < 0 ? Math.min(levels.length - 1, idx + 1) : Math.max(0, idx - 1);
+          state[deckKey] = levels[idx];
+          groupEl.querySelectorAll('.zoom-btn').forEach(b => {
+            b.classList.toggle('active', parseInt(b.dataset.zoom, 10) === state[deckKey]);
+          });
+          drawWaveforms();
+        }
+      }, { passive: false });
+    }
+
+    setupZoomControls(el.zoomGroupA, el.scrollA, 'zoomA');
+    setupZoomControls(el.zoomGroupB, el.scrollB, 'zoomB');
+
+    // Click on Waveform to set Cue point (and optionally move transition marker)
+    el.innerA.addEventListener('click', e => {
+      const trA = state.tracks[state.activeTransIdx];
+      if (!trA) return;
+      const rect = el.innerA.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const durB = state.bufferB.duration / state.rateB;
-      const clickedTime = Math.max(0, Math.min(durB - 2, ratio * durB));
-      state.inOffsetB = Number(clickedTime.toFixed(1));
-      el.inOffsetRange.value = state.inOffsetB;
-      updateUIValues();
+      const durA = trA.buffer.duration / trA.rate;
+      state.cueA = Number((ratio * durA).toFixed(2));
+      syncDecksFromState();
       drawWaveforms();
-      if (state.isPlaying) startPlayback(state.pauseOffset);
     });
 
+    el.innerB.addEventListener('click', e => {
+      const trB = state.tracks[state.activeTransIdx + 1];
+      if (!trB) return;
+      const rect = el.innerB.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const durB = trB.buffer.duration / trB.rate;
+      state.cueB = Number((ratio * durB).toFixed(2));
+      syncDecksFromState();
+      drawWaveforms();
+    });
+
+    // Listen from Cue buttons
+    el.cuePlayA.addEventListener('click', () => {
+      const trA = state.tracks[state.activeTransIdx];
+      if (trA) playSoloCue(trA, state.cueA);
+    });
+
+    el.cuePlayB.addEventListener('click', () => {
+      const trB = state.tracks[state.activeTransIdx + 1];
+      if (trB) playSoloCue(trB, state.cueB);
+    });
+
+    // Apply Cue to Transition In/Out points
+    el.setOutFromCueBtn.addEventListener('click', () => {
+      const trA = state.tracks[state.activeTransIdx];
+      const trans = state.transitions[state.activeTransIdx];
+      if (!trA || !trans) return;
+      const durA = trA.buffer.duration / trA.rate;
+      trans.outOffsetFromEnd = Number(Math.max(1, durA - state.cueA).toFixed(1));
+      refreshAll();
+    });
+
+    el.setInFromCueBtn.addEventListener('click', () => {
+      const trans = state.transitions[state.activeTransIdx];
+      if (!trans) return;
+      trans.inOffset = Number(state.cueB.toFixed(1));
+      refreshAll();
+    });
+
+    // Sliders for active transition
     el.outOffsetRange.addEventListener('input', e => {
-      state.outOffsetFromEnd = parseFloat(e.target.value);
-      updateUIValues();
-      drawWaveforms();
+      const trans = state.transitions[state.activeTransIdx];
+      if (!trans) return;
+      trans.outOffsetFromEnd = parseFloat(e.target.value);
+      refreshAll();
     });
 
     el.inOffsetRange.addEventListener('input', e => {
-      state.inOffsetB = parseFloat(e.target.value);
-      updateUIValues();
-      drawWaveforms();
+      const trans = state.transitions[state.activeTransIdx];
+      if (!trans) return;
+      trans.inOffset = parseFloat(e.target.value);
+      refreshAll();
     });
 
     el.cfDurationRange.addEventListener('input', e => {
-      state.cfDuration = parseFloat(e.target.value);
-      updateUIValues();
-      drawWaveforms();
+      const trans = state.transitions[state.activeTransIdx];
+      if (!trans) return;
+      trans.cfDuration = parseFloat(e.target.value);
+      refreshAll();
     });
 
     el.rateARange.addEventListener('input', e => {
-      state.rateA = parseFloat(e.target.value);
-      onBuffersUpdated();
+      const trA = state.tracks[state.activeTransIdx];
+      if (!trA) return;
+      trA.rate = parseFloat(e.target.value);
+      refreshAll();
     });
 
     el.rateBRange.addEventListener('input', e => {
-      state.rateB = parseFloat(e.target.value);
-      onBuffersUpdated();
+      const trB = state.tracks[state.activeTransIdx + 1];
+      if (!trB) return;
+      trB.rate = parseFloat(e.target.value);
+      refreshAll();
     });
 
+    // Sync BPM button (matches Track B tempo to Track A)
+    el.syncBpmBtn.addEventListener('click', () => {
+      const trA = state.tracks[state.activeTransIdx];
+      const trB = state.tracks[state.activeTransIdx + 1];
+      if (!trA || !trB) return;
+      const targetBpm = trA.bpm * trA.rate;
+      let newRate = targetBpm / trB.bpm;
+      newRate = Math.max(0.80, Math.min(1.20, Number(newRate.toFixed(3))));
+      trB.rate = newRate;
+      refreshAll();
+      if (state.isPlaying) startPlayback(state.pauseOffset);
+    });
+
+    // EQ sliders
     ['Low', 'Mid', 'High'].forEach(band => {
       const key = band.toLowerCase();
       document.getElementById(`eqA${band}`).addEventListener('input', e => {
-        state.eqA[key] = parseFloat(e.target.value);
-        updateUIValues();
+        const trA = state.tracks[state.activeTransIdx];
+        if (!trA) return;
+        trA.eq[key] = parseFloat(e.target.value);
+        syncDecksFromState();
       });
       document.getElementById(`eqB${band}`).addEventListener('input', e => {
-        state.eqB[key] = parseFloat(e.target.value);
-        updateUIValues();
+        const trB = state.tracks[state.activeTransIdx + 1];
+        if (!trB) return;
+        trB.eq[key] = parseFloat(e.target.value);
+        syncDecksFromState();
       });
     });
 
+    // Curve selection
     el.curveSelector.addEventListener('click', e => {
       const btn = e.target.closest('.curve-btn');
-      if (!btn) return;
-      document.querySelectorAll('.curve-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.curve = btn.dataset.curve;
+      const trans = state.transitions[state.activeTransIdx];
+      if (!btn || !trans) return;
+      trans.curve = btn.dataset.curve;
+      syncDecksFromState();
       if (state.isPlaying) startPlayback(state.pauseOffset);
     });
 
     window.addEventListener('resize', () => drawWaveforms());
 
-    // Init
-    loadDemoTracks();
+    // Initialize with 3-track smooth demo playlist
+    loadDemoPlaylist();
   </script>
 </body>
 </html>
