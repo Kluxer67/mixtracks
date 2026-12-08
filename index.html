@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Automix Studio" />
   <title>Automix Studio — Склейка треков в стиле Spotify</title>
-  <!-- Библиотека для кодирования в MP3 в браузере -->
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
     :root {
@@ -103,7 +102,7 @@
       width: 100%;
       max-width: 1260px;
       margin: 0 auto;
-      padding: 18px 24px 130px;
+      padding: 18px 24px 135px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -309,6 +308,7 @@
       overflow: hidden;
       display: flex;
       align-items: center;
+      cursor: pointer;
     }
 
     .timeline-seg {
@@ -325,9 +325,10 @@
       overflow: hidden;
       text-overflow: ellipsis;
       border: 1px solid rgba(255, 255, 255, 0.15);
+      pointer-events: none;
     }
 
-    /* Decks Grid (PC: 2 columns, Mobile: 1 column) */
+    /* Decks Grid */
     .decks-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -343,6 +344,12 @@
       flex-direction: column;
       gap: 12px;
       min-width: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .deck-card.focused-deck {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
     }
 
     .deck-header {
@@ -435,19 +442,34 @@
       border: 1px solid var(--border-subtle);
       position: relative;
       -webkit-overflow-scrolling: touch;
+      user-select: none;
     }
 
     .waveform-inner {
       position: relative;
-      height: 118px;
+      height: 122px;
       min-width: 100%;
-      cursor: crosshair;
+      cursor: ew-resize;
+    }
+
+    .waveform-inner.panning {
+      cursor: grabbing !important;
     }
 
     canvas.waveform {
       width: 100%;
       height: 100%;
       display: block;
+      pointer-events: none;
+    }
+
+    .wave-legend {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .track-meta {
@@ -563,6 +585,25 @@
       font-size: 0.7rem;
       opacity: 0.85;
       margin-top: 2px;
+    }
+
+    .shortcuts-hint {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      line-height: 1.5;
+    }
+
+    kbd {
+      background: #121212;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.7rem;
+      font-family: monospace;
+      color: #fff;
     }
 
     /* Buttons */
@@ -693,7 +734,7 @@
       }
 
       main {
-        padding: 12px 12px 135px;
+        padding: 12px 12px 140px;
         gap: 14px;
       }
 
@@ -706,6 +747,10 @@
         grid-template-columns: 1fr;
         padding: 14px;
         gap: 14px;
+      }
+
+      .shortcuts-hint {
+        display: none;
       }
 
       input[type="range"] {
@@ -778,7 +823,7 @@
       <!-- Visual Mix Timeline -->
       <div class="timeline-box">
         <div class="control-label-row" style="font-size: 0.74rem;">
-          <span>Общая карта склейки (нажмите на полосу для перемотки)</span>
+          <span>Общая карта склейки (нажмите для перемотки)</span>
           <span id="timelineHint">Стыки выделены перекрытием</span>
         </div>
         <div class="timeline-track-bar" id="visualTimeline"></div>
@@ -791,10 +836,10 @@
     <!-- 2. Two Active Decks for Selected Transition -->
     <section class="decks-grid">
       <!-- Deck A (Outgoing) -->
-      <article class="deck-card deck-a">
+      <article class="deck-card deck-a focused-deck" id="cardDeckA">
         <div class="deck-header">
           <span class="deck-badge" id="badgeA">Трек 1 • Уходящий</span>
-          <span class="badge-pill" id="bpmALabel">BPM: ~96</span>
+          <span class="badge-pill" id="bpmALabel">BPM: ~94</span>
         </div>
 
         <div class="editable-name-wrap">
@@ -809,8 +854,9 @@
             <button type="button" class="zoom-btn" data-zoom="2">2x</button>
             <button type="button" class="zoom-btn" data-zoom="4">4x</button>
             <button type="button" class="zoom-btn" data-zoom="8">8x</button>
+            <button type="button" class="zoom-btn" data-zoom="12">12x</button>
           </div>
-          <button type="button" class="cue-btn" id="cuePlayA" title="Прослушать кусок с выбранной точки">
+          <button type="button" class="cue-btn" id="cuePlayA" title="Слушать с жёлтого курсора (Shift+Пробел)">
             ▶ Слушать с <span id="cueTimeA">00:00</span>
           </button>
         </div>
@@ -819,6 +865,11 @@
           <div class="waveform-inner" id="innerA">
             <canvas class="waveform" id="canvasA"></canvas>
           </div>
+        </div>
+
+        <div class="wave-legend">
+          <span>ЛКМ: двигать выход • ПКМ: тащить волну • Колесо: зум</span>
+          <span>Shift+ЛКМ (долгий тап): курсор</span>
         </div>
 
         <div class="track-meta">
@@ -832,7 +883,7 @@
             <span>Старт перехода (от конца трека)</span>
             <strong id="outOffsetVal">10.0 сек</strong>
           </div>
-          <input type="range" id="outOffsetRange" min="1" max="60" step="0.2" value="10" />
+          <input type="range" id="outOffsetRange" min="1" max="60" step="0.1" value="10" />
         </div>
 
         <div class="control-group">
@@ -860,7 +911,7 @@
       </article>
 
       <!-- Deck B (Incoming) -->
-      <article class="deck-card deck-b">
+      <article class="deck-card deck-b" id="cardDeckB">
         <div class="deck-header">
           <span class="deck-badge" id="badgeB">Трек 2 • Входящий</span>
           <div style="display: flex; align-items: center; gap: 6px;">
@@ -883,8 +934,9 @@
             <button type="button" class="zoom-btn" data-zoom="2">2x</button>
             <button type="button" class="zoom-btn" data-zoom="4">4x</button>
             <button type="button" class="zoom-btn" data-zoom="8">8x</button>
+            <button type="button" class="zoom-btn" data-zoom="12">12x</button>
           </div>
-          <button type="button" class="cue-btn" id="cuePlayB" title="Прослушать кусок с выбранной точки">
+          <button type="button" class="cue-btn" id="cuePlayB" title="Слушать с жёлтого курсора (Shift+Пробел)">
             ▶ Слушать с <span id="cueTimeB">00:00</span>
           </button>
         </div>
@@ -893,6 +945,11 @@
           <div class="waveform-inner" id="innerB">
             <canvas class="waveform" id="canvasB"></canvas>
           </div>
+        </div>
+
+        <div class="wave-legend">
+          <span>ЛКМ: двигать вход • ПКМ: тащить волну • Колесо: зум</span>
+          <span>Shift+ЛКМ (долгий тап): курсор</span>
         </div>
 
         <div class="track-meta">
@@ -906,7 +963,7 @@
             <span>Пропустить вступление (точка входа)</span>
             <strong id="inOffsetVal">0.0 сек</strong>
           </div>
-          <input type="range" id="inOffsetRange" min="0" max="60" step="0.2" value="0" />
+          <input type="range" id="inOffsetRange" min="0" max="60" step="0.1" value="0" />
         </div>
 
         <div class="control-group">
@@ -942,18 +999,18 @@
             <span style="font-size: 0.92rem; font-weight: 600; color: #fff;">
               Кроссфейд стыка <span id="activePairLabel" style="color: var(--spotify-green);">#1 → #2</span>
             </span>
-            <strong id="cfDurationVal" style="color: var(--spotify-green); font-size: 1rem;">8.0 сек</strong>
+            <strong id="cfDurationVal" style="color: var(--spotify-green); font-size: 1rem;">6.5 сек</strong>
           </div>
-          <input type="range" id="cfDurationRange" min="0.5" max="20" step="0.5" value="8" style="margin-top: 8px;" />
+          <input type="range" id="cfDurationRange" min="0.5" max="20" step="0.5" value="6.5" style="margin-top: 8px;" />
         </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" id="setOutFromCueBtn" class="btn btn-secondary btn-sm">
-            Точка выхода A = Курсор A
-          </button>
-          <button type="button" id="setInFromCueBtn" class="btn btn-secondary btn-sm">
-            Точка входа B = Курсор B
-          </button>
+        <div class="shortcuts-hint">
+          <strong>Горячие клавиши:</strong>
+          <kbd>Space</kbd> — микс пауза/старт •
+          <kbd>Shift</kbd>+<kbd>Space</kbd> — слушать активную деку с жёлтого курсора •
+          <kbd>1</kbd>/<kbd>2</kbd> — выбор деки •
+          <kbd>Shift</kbd>+<kbd>ЛКМ</kbd> — поставить курсор •
+          <kbd>ПКМ</kbd> — тащить волну
         </div>
       </div>
 
@@ -986,7 +1043,7 @@
   <!-- Sticky Bottom Transport Bar -->
   <footer class="transport-bar">
     <div class="transport-controls">
-      <button id="playPauseBtn" class="play-circle" title="Воспроизвести весь микс / Пауза">▶</button>
+      <button id="playPauseBtn" class="play-circle" title="Воспроизвести весь микс / Пауза (Space)">▶</button>
       <button id="previewTransitionBtn" class="btn btn-secondary">
         Слушать стык
       </button>
@@ -1005,16 +1062,22 @@
   </footer>
 
   <script>
-    // Application State
+    const ZOOM_LEVELS = [1, 2, 4, 8, 12];
+
     const state = {
       ctx: null,
-      tracks: [],       // Array of track objects
-      transitions: [],  // Array of transitions between track[i] and track[i+1]
+      tracks: [],
+      transitions: [],
       activeTransIdx: 0,
+      focusedDeck: 'A', // 'A' or 'B' for Shift+Space
       zoomA: 1,
       zoomB: 1,
-      cueA: 0,          // Selected cursor time in seconds on Deck A
-      cueB: 0,          // Selected cursor time in seconds on Deck B
+      cueA: 0,
+      cueB: 0,
+      playMode: 'none', // 'none' | 'mix' | 'solo'
+      soloDeck: null,   // 'A' | 'B'
+      soloStartOffset: 0,
+      soloPlayhead: -1,
       isPlaying: false,
       startTimeCtx: 0,
       pauseOffset: 0,
@@ -1029,6 +1092,8 @@
       addTracksInput: document.getElementById('addTracksInput'),
       visualTimeline: document.getElementById('visualTimeline'),
       transitionTabs: document.getElementById('transitionTabs'),
+      cardDeckA: document.getElementById('cardDeckA'),
+      cardDeckB: document.getElementById('cardDeckB'),
       badgeA: document.getElementById('badgeA'),
       badgeB: document.getElementById('badgeB'),
       bpmALabel: document.getElementById('bpmALabel'),
@@ -1065,8 +1130,6 @@
       cfDurationRange: document.getElementById('cfDurationRange'),
       cfDurationVal: document.getElementById('cfDurationVal'),
       activePairLabel: document.getElementById('activePairLabel'),
-      setOutFromCueBtn: document.getElementById('setOutFromCueBtn'),
-      setInFromCueBtn: document.getElementById('setInFromCueBtn'),
       curveSelector: document.getElementById('curveSelector'),
       playPauseBtn: document.getElementById('playPauseBtn'),
       previewTransitionBtn: document.getElementById('previewTransitionBtn'),
@@ -1079,6 +1142,12 @@
       exportWavBtn: document.getElementById('exportWavBtn'),
       statusPill: document.getElementById('statusPill')
     };
+
+    function setFocusedDeck(deck) {
+      state.focusedDeck = deck;
+      el.cardDeckA.classList.toggle('focused-deck', deck === 'A');
+      el.cardDeckB.classList.toggle('focused-deck', deck === 'B');
+    }
 
     function getAudioContext() {
       if (!state.ctx) {
@@ -1106,30 +1175,26 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${ms}`;
     }
 
-    // Lightweight BPM Estimator based on low-frequency energy peaks
     function detectBPM(buffer) {
       try {
         const data = buffer.getChannelData(0);
         const sampleRate = buffer.sampleRate;
-        // Analyze up to 45 seconds from the middle of the track
         const analyzeDur = Math.min(45, buffer.duration);
         const startSample = Math.floor(Math.max(0, (buffer.duration - analyzeDur) / 2) * sampleRate);
         const endSample = startSample + Math.floor(analyzeDur * sampleRate);
 
-        const step = Math.floor(sampleRate / 100); // 100 Hz envelope
+        const step = Math.floor(sampleRate / 100);
         const env = [];
         let lp = 0;
         for (let i = startSample; i < endSample; i += step) {
           let sum = 0;
           for (let j = 0; j < step && i + j < endSample; j += 4) {
-            // Simple low-pass emphasis
             lp = lp + 0.15 * (data[i + j] - lp);
             sum += lp * lp;
           }
           env.push(Math.sqrt(sum));
         }
 
-        // Autocorrelation for BPM range 75..160
         let bestBpm = 120;
         let bestCorr = -Infinity;
         for (let bpm = 75; bpm <= 160; bpm++) {
@@ -1149,7 +1214,7 @@
       }
     }
 
-    function extractPeaks(buffer, buckets = 800) {
+    function extractPeaks(buffer, buckets = 1000) {
       if (!buffer) return [];
       const chan = buffer.getChannelData(0);
       const step = Math.floor(chan.length / buckets) || 1;
@@ -1167,7 +1232,6 @@
       return peaks;
     }
 
-    // Soft Lo-Fi / Ambient Demo Generator (pleasant, warm, zero harsh highs)
     function createDemoBuffer(ctx, bpm, chordProgression, variant = 0) {
       const sampleRate = ctx.sampleRate;
       const duration = 22;
@@ -1189,17 +1253,14 @@
           const chord = chordProgression[barIndex];
           const edgeEnv = Math.min(1, t / 0.35) * Math.min(1, (duration - t) / 0.35);
 
-          // Soft sub kick
           const kickEnv = Math.exp(-beatPos * 11) * (1 - Math.exp(-beatPos * 120));
           const kickFreq = 90 * Math.exp(-beatPos * 15) + 44;
           const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.36;
 
-          // Warm bass
           const bassRoot = chord[0] * 0.5;
           const bassEnv = 0.72 + 0.28 * Math.sin(2 * Math.PI * (t / beatLen));
           const bass = Math.sin(2 * Math.PI * bassRoot * t) * 0.21 * bassEnv;
 
-          // Warm Rhodes chords
           const chordBeatPos = (t % barLen) / barLen;
           const chordEnv = Math.sin(Math.min(1, chordBeatPos * 6) * Math.PI * 0.5) * Math.exp(-chordBeatPos * 1.5);
           let keys = 0;
@@ -1211,7 +1272,6 @@
           }
           keys = (keys / chord.length) * 0.23 * chordEnv;
 
-          // Filtered soft brush shaker
           const offBeatPos = ((t + beatLen * 0.5) % beatLen) / beatLen;
           const rawNoise = Math.random() * 2 - 1;
           noiseLp = noiseLp + 0.11 * (rawNoise - noiseLp);
@@ -1231,7 +1291,7 @@
         id: Math.random().toString(36).slice(2, 9),
         name,
         buffer,
-        peaks: extractPeaks(buffer, 900),
+        peaks: extractPeaks(buffer, 1000),
         bpm: manualBpm || detectBPM(buffer),
         rate: 1.0,
         eq: { low: 0, mid: 0, high: 0 }
@@ -1320,7 +1380,6 @@
       el.statusPill.textContent = 'Готово';
     }
 
-    // Calculate full playlist timeline segments
     function computeTimeline() {
       const items = [];
       if (!state.tracks.length) return { items, totalDuration: 0 };
@@ -1331,11 +1390,9 @@
         const tr = state.tracks[i];
         const rawDur = tr.buffer.duration / tr.rate;
 
-        // Entry trim from previous transition
         const prevTrans = i > 0 ? state.transitions[i - 1] : null;
         const inOffset = prevTrans ? Math.min(prevTrans.inOffset, Math.max(0, rawDur - 1)) : 0;
 
-        // Exit point for next transition
         const nextTrans = i < state.tracks.length - 1 ? state.transitions[i] : null;
         const usableDur = Math.max(0.5, rawDur - inOffset);
 
@@ -1372,7 +1429,6 @@
         });
 
         if (nextTrans) {
-          // Next track starts when crossfade begins
           currentStartOnMix = (currentStartOnMix + segmentPlayDur) - cfOutDur;
         } else {
           currentStartOnMix += segmentPlayDur;
@@ -1421,7 +1477,6 @@
         el.queueList.appendChild(row);
       });
 
-      // Rename listeners in queue
       el.queueList.querySelectorAll('.track-name-input').forEach(inp => {
         inp.addEventListener('input', e => {
           const idx = parseInt(e.target.dataset.idx, 10);
@@ -1433,9 +1488,8 @@
         });
       });
 
-      // Reorder / Delete listeners
       el.queueList.querySelectorAll('.icon-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
+        btn.addEventListener('click', () => {
           const idx = parseInt(btn.dataset.idx, 10);
           const act = btn.dataset.action;
           stopPlayback();
@@ -1562,7 +1616,6 @@
       });
     }
 
-    // Draw Zoomable Waveforms
     function drawWaveforms(currentMixTime = state.pauseOffset) {
       if (state.tracks.length < 2) return;
       const idxA = state.activeTransIdx;
@@ -1613,36 +1666,43 @@
       const dur = track.buffer.duration / track.rate;
       if (dur <= 0) return;
 
-      // Crossfade highlight zone
+      // Crossfade highlight zone & draggable boundary handle
       if (deck === 'A') {
         const cfStartTrack = dur - item.outOffsetFromEnd;
         const cfEndTrack = cfStartTrack + item.cfOutDur;
         const xStart = (cfStartTrack / dur) * w;
         const xEnd = (cfEndTrack / dur) * w;
 
-        // Trimmed out tail
         if (xEnd < w) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
           ctx.fillRect(xEnd, 0, w - xEnd, h);
         }
 
         const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
-        grad.addColorStop(0, 'rgba(29, 185, 84, 0.28)');
+        grad.addColorStop(0, 'rgba(29, 185, 84, 0.30)');
         grad.addColorStop(1, 'rgba(29, 185, 84, 0.03)');
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
+        // Fade-out slope
         ctx.strokeStyle = '#1ed760';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(xStart, 12);
-        ctx.lineTo(xEnd, h - 12);
+        ctx.moveTo(xStart, 14);
+        ctx.lineTo(xEnd, h - 14);
         ctx.stroke();
+
+        // Transition Start Marker Handle (Green vertical line + badge)
+        ctx.fillStyle = '#1ed760';
+        ctx.fillRect(xStart - 1, 0, 2.5, h);
+        ctx.fillRect(xStart - 1, 0, 38, 16);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('ВЫХОД', xStart + 3, 11);
       } else {
         const xStart = (item.inOffset / dur) * w;
         const xEnd = ((item.inOffset + item.cfInDur) / dur) * w;
 
-        // Skipped intro
         if (xStart > 0) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
           ctx.fillRect(0, 0, xStart, h);
@@ -1650,23 +1710,32 @@
 
         const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
         grad.addColorStop(0, 'rgba(59, 130, 246, 0.05)');
-        grad.addColorStop(1, 'rgba(59, 130, 246, 0.3)');
+        grad.addColorStop(1, 'rgba(59, 130, 246, 0.32)');
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
+        // Fade-in slope
         ctx.strokeStyle = '#60a5fa';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(xStart, h - 12);
-        ctx.lineTo(xEnd, 12);
+        ctx.moveTo(xStart, h - 14);
+        ctx.lineTo(xEnd, 14);
         ctx.stroke();
+
+        // Transition Entry Marker Handle (Blue vertical line + badge)
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillRect(xStart - 1, 0, 2.5, h);
+        ctx.fillRect(xStart - 1, 0, 34, 16);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('ВХОД', xStart + 3, 11);
       }
 
-      // Draw Waveform Bars
+      // Waveform Bars
       const peaks = track.peaks;
       const barWidth = w / peaks.length;
       for (let i = 0; i < peaks.length; i++) {
-        const barH = Math.max(2, peaks[i] * (h * 0.76));
+        const barH = Math.max(2, peaks[i] * (h * 0.74));
         const x = i * barWidth;
         const y = (h - barH) / 2;
         ctx.fillStyle = color;
@@ -1675,9 +1744,9 @@
       }
       ctx.globalAlpha = 1;
 
-      // Time Grid Ticks (helpful when zoomed in)
-      const secStep = zoom >= 4 ? 2 : (zoom >= 2 ? 5 : 10);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      // Time Grid Ticks
+      const secStep = zoom >= 8 ? 1 : (zoom >= 4 ? 2 : (zoom >= 2 ? 5 : 10));
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
       ctx.font = '10px sans-serif';
       for (let s = secStep; s < dur; s += secStep) {
         const gx = (s / dur) * w;
@@ -1700,11 +1769,17 @@
       ctx.restore();
 
       // Active Playback Playhead (White solid line)
-      if (currentMixTime >= item.mixStart && currentMixTime <= item.mixEnd) {
-        const localTime = item.inOffset + (currentMixTime - item.mixStart);
-        const px = (localTime / dur) * w;
+      let localPlayTime = -1;
+      if (state.playMode === 'solo' && state.soloDeck === deck && state.soloPlayhead >= 0) {
+        localPlayTime = state.soloPlayhead;
+      } else if (state.playMode !== 'solo' && currentMixTime >= item.mixStart && currentMixTime <= item.mixEnd) {
+        localPlayTime = item.inOffset + (currentMixTime - item.mixStart);
+      }
+
+      if (localPlayTime >= 0 && localPlayTime <= dur) {
+        const px = (localPlayTime / dur) * w;
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(px, 0);
         ctx.lineTo(px, h);
@@ -1712,7 +1787,6 @@
       }
     }
 
-    // Build Multi-Track Web Audio Graph (Live & Offline Export)
     function scheduleFullMixGraph(audioCtx, destination, offsetSeconds = 0) {
       const tl = computeTimeline();
       const now = audioCtx.currentTime;
@@ -1776,10 +1850,8 @@
         const startPosBuffer = (item.inOffset + skipIntoSeg) * tr.rate;
         const playDurMix = item.segmentPlayDur - skipIntoSeg;
 
-        // Default gain = 1
         gainNode.gain.setValueAtTime(1, now + segStartRel);
 
-        // Fade In (from previous transition)
         if (item.cfInDur > 0.05) {
           const prevCurveType = tl.items[idx - 1].curveOut;
           const { curveIn } = getCurves(prevCurveType);
@@ -1803,7 +1875,6 @@
           }
         }
 
-        // Fade Out (into next transition)
         if (item.cfOutDur > 0.05) {
           const { curveOut } = getCurves(item.curveOut);
           const cfOutStartMix = item.mixEnd - item.cfOutDur;
@@ -1830,10 +1901,19 @@
       return nodes;
     }
 
-    // Play a single track solo from its Cue cursor point
-    function playSoloCue(track, cueSeconds) {
+    // Play a single deck from its Cue point with live moving playhead
+    function playSoloCue(deck) {
+      const idx = deck === 'A' ? state.activeTransIdx : state.activeTransIdx + 1;
+      const track = state.tracks[idx];
+      if (!track) return;
+
+      setFocusedDeck(deck);
       stopPlayback(false);
+
       const ctx = getAudioContext();
+      const dur = track.buffer.duration / track.rate;
+      const startSec = Math.max(0, Math.min(deck === 'A' ? state.cueA : state.cueB, Math.max(0, dur - 0.1)));
+
       const src = ctx.createBufferSource();
       src.buffer = track.buffer;
       src.playbackRate.value = track.rate;
@@ -1858,15 +1938,38 @@
       mid.connect(high);
       high.connect(ctx.destination);
 
-      src.start(ctx.currentTime, cueSeconds * track.rate);
+      src.start(ctx.currentTime, startSec * track.rate);
+
       state.activeNodes = [src];
       state.isPlaying = true;
-      el.playPauseBtn.textContent = '❚❚';
-      el.zoneLabel.textContent = `Прослушка: ${shortName(track.name)} с ${formatTime(cueSeconds)}`;
+      state.playMode = 'solo';
+      state.soloDeck = deck;
+      state.soloStartOffset = startSec;
+      state.soloPlayhead = startSec;
+      state.startTimeCtx = ctx.currentTime - startSec;
 
-      src.onended = () => {
-        if (state.isPlaying) stopPlayback(false);
+      el.playPauseBtn.textContent = '❚❚';
+      el.zoneLabel.textContent = `Соло (${deck}): ${shortName(track.name)}`;
+
+      const tickSolo = () => {
+        if (!state.isPlaying || state.playMode !== 'solo') return;
+        const pos = ctx.currentTime - state.startTimeCtx;
+        if (pos >= dur) {
+          stopPlayback(false);
+          state.soloPlayhead = -1;
+          drawWaveforms();
+          return;
+        }
+        state.soloPlayhead = pos;
+        if (deck === 'A') {
+          el.cursorALabel.textContent = formatTimePrecise(pos);
+        } else {
+          el.cursorBLabel.textContent = formatTimePrecise(pos);
+        }
+        drawWaveforms();
+        state.rafId = requestAnimationFrame(tickSolo);
       };
+      state.rafId = requestAnimationFrame(tickSolo);
     }
 
     function startPlayback(fromOffset = state.pauseOffset) {
@@ -1881,10 +1984,12 @@
       state.startTimeCtx = ctx.currentTime - clampedOffset;
       state.activeNodes = scheduleFullMixGraph(ctx, ctx.destination, clampedOffset);
       state.isPlaying = true;
+      state.playMode = 'mix';
+      state.soloPlayhead = -1;
       el.playPauseBtn.textContent = '❚❚';
 
       const tick = () => {
-        if (!state.isPlaying) return;
+        if (!state.isPlaying || state.playMode !== 'mix') return;
         const current = ctx.currentTime - state.startTimeCtx;
         if (current >= tl.totalDuration) {
           stopPlayback(true);
@@ -1894,7 +1999,6 @@
         el.seekBar.value = current;
         el.currentTimeLabel.textContent = formatTime(current);
 
-        // Determine active zone status
         const activeItems = tl.items.filter(it => current >= it.mixStart && current <= it.mixEnd);
         if (activeItems.length > 1) {
           el.zoneLabel.textContent = `Кроссфейд #${activeItems[0].trackIndex + 1} → #${activeItems[1].trackIndex + 1}`;
@@ -1919,11 +2023,203 @@
       el.playPauseBtn.textContent = '▶';
 
       if (resetToZero) {
+        state.playMode = 'none';
+        state.soloPlayhead = -1;
         state.pauseOffset = 0;
         el.seekBar.value = 0;
         el.currentTimeLabel.textContent = '00:00';
         el.zoneLabel.textContent = 'Завершено';
         drawWaveforms(0);
+      }
+    }
+
+    // Interactive Waveform Controller:
+    // - LMB click / drag: moves Transition In/Out point directly
+    // - Shift + LMB (or long-press on mobile): moves Yellow Cue cursor
+    // - RMB drag (or Middle click drag): pans zoomed waveform left/right
+    // - Mouse Wheel: zooms in/out centered at cursor
+    function setupWaveformInteraction(deck) {
+      const isA = deck === 'A';
+      const scrollEl = isA ? el.scrollA : el.scrollB;
+      const innerEl = isA ? el.innerA : el.innerB;
+      const groupEl = isA ? el.zoomGroupA : el.zoomGroupB;
+      const zoomKey = isA ? 'zoomA' : 'zoomB';
+
+      let dragMode = null; // 'transition' | 'pan'
+      let panStartX = 0;
+      let panStartScroll = 0;
+      let longPressTimer = null;
+      let touchMoved = false;
+
+      function getTrackAndDur() {
+        const idx = isA ? state.activeTransIdx : state.activeTransIdx + 1;
+        const tr = state.tracks[idx];
+        if (!tr) return { tr: null, dur: 0 };
+        return { tr, dur: tr.buffer.duration / tr.rate };
+      }
+
+      function clientXToTrackTime(clientX) {
+        const { dur } = getTrackAndDur();
+        if (dur <= 0) return 0;
+        const rect = innerEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        return ratio * dur;
+      }
+
+      function applyTransitionPoint(timeSec) {
+        const { tr, dur } = getTrackAndDur();
+        const trans = state.transitions[state.activeTransIdx];
+        if (!tr || !trans || dur <= 0) return;
+
+        if (isA) {
+          const newOffsetFromEnd = Math.max(0.5, Math.min(dur - 0.5, dur - timeSec));
+          trans.outOffsetFromEnd = Number(newOffsetFromEnd.toFixed(2));
+        } else {
+          const newInOffset = Math.max(0, Math.min(dur - 0.5, timeSec));
+          trans.inOffset = Number(newInOffset.toFixed(2));
+        }
+        refreshAll();
+      }
+
+      function applyCuePoint(timeSec) {
+        const { dur } = getTrackAndDur();
+        if (dur <= 0) return;
+        const clamped = Number(Math.max(0, Math.min(dur, timeSec)).toFixed(2));
+        if (isA) {
+          state.cueA = clamped;
+        } else {
+          state.cueB = clamped;
+        }
+        state.soloPlayhead = -1;
+        syncDecksFromState();
+        drawWaveforms();
+      }
+
+      // Disable browser context menu on waveform so RMB drag works cleanly
+      scrollEl.addEventListener('contextmenu', e => e.preventDefault());
+
+      // Mouse Down
+      innerEl.addEventListener('mousedown', e => {
+        setFocusedDeck(deck);
+
+        // Right Mouse Button (2) or Middle Mouse Button (1) -> Pan
+        if (e.button === 2 || e.button === 1) {
+          e.preventDefault();
+          dragMode = 'pan';
+          panStartX = e.clientX;
+          panStartScroll = scrollEl.scrollLeft;
+          innerEl.classList.add('panning');
+          return;
+        }
+
+        // Left Mouse Button (0)
+        if (e.button === 0) {
+          const clickedTime = clientXToTrackTime(e.clientX);
+          if (e.shiftKey) {
+            applyCuePoint(clickedTime);
+          } else {
+            dragMode = 'transition';
+            applyTransitionPoint(clickedTime);
+          }
+        }
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!dragMode) return;
+        if (dragMode === 'pan') {
+          const dx = e.clientX - panStartX;
+          scrollEl.scrollLeft = panStartScroll - dx;
+        } else if (dragMode === 'transition') {
+          const t = clientXToTrackTime(e.clientX);
+          applyTransitionPoint(t);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (dragMode) {
+          dragMode = null;
+          innerEl.classList.remove('panning');
+        }
+      });
+
+      // Touch Support (Tap = move transition, Long Press 400ms = set Cue cursor, Swipe = scroll)
+      innerEl.addEventListener('touchstart', e => {
+        setFocusedDeck(deck);
+        if (e.touches.length !== 1) return;
+        touchMoved = false;
+        const touch = e.touches[0];
+        const startX = touch.clientX;
+
+        longPressTimer = setTimeout(() => {
+          if (!touchMoved) {
+            const t = clientXToTrackTime(startX);
+            applyCuePoint(t);
+            longPressTimer = null;
+          }
+        }, 400);
+      }, { passive: true });
+
+      innerEl.addEventListener('touchmove', () => {
+        touchMoved = true;
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      }, { passive: true });
+
+      innerEl.addEventListener('touchend', e => {
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+          if (!touchMoved && e.changedTouches.length === 1) {
+            const t = clientXToTrackTime(e.changedTouches[0].clientX);
+            applyTransitionPoint(t);
+          }
+        }
+      });
+
+      // Zoom via Buttons
+      groupEl.addEventListener('click', e => {
+        const btn = e.target.closest('.zoom-btn');
+        if (!btn) return;
+        setFocusedDeck(deck);
+        setZoomLevel(parseInt(btn.dataset.zoom, 10), 0.5);
+      });
+
+      // Zoom directly with Mouse Wheel centered on cursor
+      scrollEl.addEventListener('wheel', e => {
+        e.preventDefault();
+        setFocusedDeck(deck);
+        const oldZoom = state[zoomKey];
+        let idx = ZOOM_LEVELS.indexOf(oldZoom);
+        if (idx === -1) idx = 0;
+
+        idx = e.deltaY < 0
+          ? Math.min(ZOOM_LEVELS.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
+
+        const newZoom = ZOOM_LEVELS[idx];
+        if (newZoom === oldZoom) return;
+
+        // Keep mouse position anchored during zoom
+        const rect = scrollEl.getBoundingClientRect();
+        const pointerXInView = e.clientX - rect.left;
+        const ratioInFull = (scrollEl.scrollLeft + pointerXInView) / (rect.width * oldZoom);
+
+        setZoomLevel(newZoom, ratioInFull, pointerXInView);
+      }, { passive: false });
+
+      function setZoomLevel(newZoom, anchorRatio = 0.5, pointerOffsetPx = null) {
+        state[zoomKey] = newZoom;
+        groupEl.querySelectorAll('.zoom-btn').forEach(b => {
+          b.classList.toggle('active', parseInt(b.dataset.zoom, 10) === newZoom);
+        });
+        drawWaveforms();
+
+        const viewW = scrollEl.getBoundingClientRect().width;
+        const newFullW = viewW * newZoom;
+        const offsetPx = pointerOffsetPx !== null ? pointerOffsetPx : viewW * 0.5;
+        scrollEl.scrollLeft = Math.max(0, anchorRatio * newFullW - offsetPx);
       }
     }
 
@@ -2049,7 +2345,40 @@
       return str.replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<').replace(/>/g, '>');
     }
 
+    // Global Keyboard Shortcuts
+    window.addEventListener('keydown', e => {
+      // Ignore hotkeys when typing in track name input
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' && document.activeElement.type === 'text') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          // Shift + Space: Play/Pause Solo from Cue on focused deck
+          if (state.isPlaying && state.playMode === 'solo' && state.soloDeck === state.focusedDeck) {
+            stopPlayback(false);
+          } else {
+            playSoloCue(state.focusedDeck);
+          }
+        } else {
+          // Space: Play/Pause full mix
+          if (state.isPlaying) {
+            stopPlayback(false);
+          } else {
+            startPlayback(state.pauseOffset);
+          }
+        }
+      } else if (e.code === 'Digit1' && !e.ctrlKey && !e.metaKey) {
+        setFocusedDeck('A');
+      } else if (e.code === 'Digit2' && !e.ctrlKey && !e.metaKey) {
+        setFocusedDeck('B');
+      }
+    });
+
     // Event Bindings
+    el.cardDeckA.addEventListener('mousedown', () => setFocusedDeck('A'));
+    el.cardDeckB.addEventListener('mousedown', () => setFocusedDeck('B'));
+
     el.addTracksInput.addEventListener('change', e => {
       handleAddFiles(e.target.files);
       e.target.value = '';
@@ -2077,7 +2406,7 @@
       state.pauseOffset = val;
       el.currentTimeLabel.textContent = formatTime(val);
       drawWaveforms(val);
-      if (state.isPlaying) startPlayback(val);
+      if (state.isPlaying && state.playMode === 'mix') startPlayback(val);
     });
 
     el.visualTimeline.addEventListener('click', e => {
@@ -2090,10 +2419,9 @@
       el.seekBar.value = targetTime;
       el.currentTimeLabel.textContent = formatTime(targetTime);
       drawWaveforms(targetTime);
-      if (state.isPlaying) startPlayback(targetTime);
+      if (state.isPlaying && state.playMode === 'mix') startPlayback(targetTime);
     });
 
-    // Deck Title Editors
     el.editTitleA.addEventListener('input', e => {
       const tr = state.tracks[state.activeTransIdx];
       if (!tr) return;
@@ -2112,87 +2440,9 @@
       renderVisualTimeline();
     });
 
-    // Zoom Buttons & Wheel Zoom
-    function setupZoomControls(groupEl, scrollEl, deckKey) {
-      groupEl.addEventListener('click', e => {
-        const btn = e.target.closest('.zoom-btn');
-        if (!btn) return;
-        groupEl.querySelectorAll('.zoom-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state[deckKey] = parseInt(btn.dataset.zoom, 10);
-        drawWaveforms();
-      });
+    el.cuePlayA.addEventListener('click', () => playSoloCue('A'));
+    el.cuePlayB.addEventListener('click', () => playSoloCue('B'));
 
-      scrollEl.addEventListener('wheel', e => {
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          const levels = [1, 2, 4, 8];
-          let idx = levels.indexOf(state[deckKey]);
-          idx = e.deltaY < 0 ? Math.min(levels.length - 1, idx + 1) : Math.max(0, idx - 1);
-          state[deckKey] = levels[idx];
-          groupEl.querySelectorAll('.zoom-btn').forEach(b => {
-            b.classList.toggle('active', parseInt(b.dataset.zoom, 10) === state[deckKey]);
-          });
-          drawWaveforms();
-        }
-      }, { passive: false });
-    }
-
-    setupZoomControls(el.zoomGroupA, el.scrollA, 'zoomA');
-    setupZoomControls(el.zoomGroupB, el.scrollB, 'zoomB');
-
-    // Click on Waveform to set Cue point (and optionally move transition marker)
-    el.innerA.addEventListener('click', e => {
-      const trA = state.tracks[state.activeTransIdx];
-      if (!trA) return;
-      const rect = el.innerA.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const durA = trA.buffer.duration / trA.rate;
-      state.cueA = Number((ratio * durA).toFixed(2));
-      syncDecksFromState();
-      drawWaveforms();
-    });
-
-    el.innerB.addEventListener('click', e => {
-      const trB = state.tracks[state.activeTransIdx + 1];
-      if (!trB) return;
-      const rect = el.innerB.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const durB = trB.buffer.duration / trB.rate;
-      state.cueB = Number((ratio * durB).toFixed(2));
-      syncDecksFromState();
-      drawWaveforms();
-    });
-
-    // Listen from Cue buttons
-    el.cuePlayA.addEventListener('click', () => {
-      const trA = state.tracks[state.activeTransIdx];
-      if (trA) playSoloCue(trA, state.cueA);
-    });
-
-    el.cuePlayB.addEventListener('click', () => {
-      const trB = state.tracks[state.activeTransIdx + 1];
-      if (trB) playSoloCue(trB, state.cueB);
-    });
-
-    // Apply Cue to Transition In/Out points
-    el.setOutFromCueBtn.addEventListener('click', () => {
-      const trA = state.tracks[state.activeTransIdx];
-      const trans = state.transitions[state.activeTransIdx];
-      if (!trA || !trans) return;
-      const durA = trA.buffer.duration / trA.rate;
-      trans.outOffsetFromEnd = Number(Math.max(1, durA - state.cueA).toFixed(1));
-      refreshAll();
-    });
-
-    el.setInFromCueBtn.addEventListener('click', () => {
-      const trans = state.transitions[state.activeTransIdx];
-      if (!trans) return;
-      trans.inOffset = Number(state.cueB.toFixed(1));
-      refreshAll();
-    });
-
-    // Sliders for active transition
     el.outOffsetRange.addEventListener('input', e => {
       const trans = state.transitions[state.activeTransIdx];
       if (!trans) return;
@@ -2228,7 +2478,6 @@
       refreshAll();
     });
 
-    // Sync BPM button (matches Track B tempo to Track A)
     el.syncBpmBtn.addEventListener('click', () => {
       const trA = state.tracks[state.activeTransIdx];
       const trB = state.tracks[state.activeTransIdx + 1];
@@ -2238,10 +2487,9 @@
       newRate = Math.max(0.80, Math.min(1.20, Number(newRate.toFixed(3))));
       trB.rate = newRate;
       refreshAll();
-      if (state.isPlaying) startPlayback(state.pauseOffset);
+      if (state.isPlaying && state.playMode === 'mix') startPlayback(state.pauseOffset);
     });
 
-    // EQ sliders
     ['Low', 'Mid', 'High'].forEach(band => {
       const key = band.toLowerCase();
       document.getElementById(`eqA${band}`).addEventListener('input', e => {
@@ -2258,19 +2506,21 @@
       });
     });
 
-    // Curve selection
     el.curveSelector.addEventListener('click', e => {
       const btn = e.target.closest('.curve-btn');
       const trans = state.transitions[state.activeTransIdx];
       if (!btn || !trans) return;
       trans.curve = btn.dataset.curve;
       syncDecksFromState();
-      if (state.isPlaying) startPlayback(state.pauseOffset);
+      if (state.isPlaying && state.playMode === 'mix') startPlayback(state.pauseOffset);
     });
+
+    setupWaveformInteraction('A');
+    setupWaveformInteraction('B');
 
     window.addEventListener('resize', () => drawWaveforms());
 
-    // Initialize with 3-track smooth demo playlist
+    // Init
     loadDemoPlaylist();
   </script>
 </body>
