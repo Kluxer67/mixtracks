@@ -14,7 +14,7 @@
       --bg-base: #121212;
       --bg-elevated: #181818;
       --bg-card: #242424;
-      --bg-card-hover: #2d2d2d;
+      --bg-card-hover: #2e2e2e;
       --spotify-green: #1db954;
       --spotify-green-hover: #1ed760;
       --spotify-green-dim: rgba(29, 185, 84, 0.16);
@@ -32,6 +32,23 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Dark Scrollbars (Spotify style) */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #101010;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #383838;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555555;
     }
 
     body {
@@ -100,9 +117,9 @@
     /* Main Container */
     main {
       width: 100%;
-      max-width: 1260px;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 18px 24px 135px;
+      padding: 18px 24px 150px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -328,6 +345,34 @@
       pointer-events: none;
     }
 
+    /* Dual-Waveform Overlap View (Interactive Beat-Match Box) */
+    .overlap-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .overlap-canvas-wrap {
+      position: relative;
+      height: 112px;
+      background: #0d0d0d;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: ew-resize;
+      user-select: none;
+    }
+
+    canvas.overlap-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     /* Decks Grid */
     .decks-grid {
       display: grid;
@@ -432,12 +477,12 @@
       background: rgba(245, 158, 11, 0.26);
     }
 
-    /* Scrollable Zoomable Waveform Container */
+    /* Scrollable Zoomable Waveform Container with Dedicated Ruler */
     .waveform-scroll {
       width: 100%;
       overflow-x: auto;
       overflow-y: hidden;
-      background: #0f0f0f;
+      background: #0d0d0d;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-subtle);
       position: relative;
@@ -447,7 +492,7 @@
 
     .waveform-inner {
       position: relative;
-      height: 122px;
+      height: 138px;
       min-width: 100%;
       cursor: ew-resize;
     }
@@ -550,7 +595,7 @@
       display: grid;
       grid-template-columns: 1.1fr 1fr;
       gap: 20px;
-      align-items: center;
+      align-items: start;
     }
 
     .curve-buttons {
@@ -587,13 +632,28 @@
       margin-top: 2px;
     }
 
-    .shortcuts-hint {
-      font-size: 0.74rem;
-      color: var(--text-secondary);
+    /* Full Shortcuts & Gestures Cheat Sheet */
+    .shortcuts-card {
       background: var(--bg-card);
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      line-height: 1.5;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      margin-top: 8px;
+    }
+
+    .shortcut-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     kbd {
@@ -601,9 +661,10 @@
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 4px;
       padding: 1px 5px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-family: monospace;
       color: #fff;
+      white-space: nowrap;
     }
 
     /* Buttons */
@@ -659,16 +720,16 @@
       display: none;
     }
 
-    /* Sticky Bottom Transport Bar */
+    /* Sticky Bottom Transport Bar with Custom Theme Canvas Seekbar */
     .transport-bar {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(24, 24, 24, 0.96);
-      backdrop-filter: blur(12px);
+      background: rgba(22, 22, 22, 0.96);
+      backdrop-filter: blur(14px);
       border-top: 1px solid var(--border-subtle);
-      padding: 10px 24px;
+      padding: 10px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -680,6 +741,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .play-circle {
@@ -704,10 +766,24 @@
 
     .transport-progress {
       flex: 1;
-      max-width: 560px;
+      max-width: 640px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
+    }
+
+    .themed-seek-wrap {
+      position: relative;
+      height: 28px;
+      width: 100%;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    canvas.themed-seek-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .time-row {
@@ -718,13 +794,101 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .status-pill {
-      font-size: 0.76rem;
-      color: var(--spotify-green);
-      background: var(--spotify-green-dim);
-      padding: 5px 12px;
+    .transport-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .theme-select {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
       border-radius: 999px;
-      white-space: nowrap;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Fullscreen Vinyl Player Overlay */
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, #1e2923 0%, #0b0b0b 75%);
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 32px 32px;
+      overflow-y: auto;
+    }
+
+    .fullscreen-overlay.open {
+      display: flex;
+    }
+
+    .fs-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .fs-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      margin: auto 0;
+      text-align: center;
+    }
+
+    .vinyl-stage {
+      position: relative;
+      width: min(320px, 68vw);
+      height: min(320px, 68vw);
+      display: grid;
+      place-items: center;
+    }
+
+    canvas.vinyl-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .fs-track-title {
+      font-size: clamp(1.3rem, 3vw, 2rem);
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .fs-track-sub {
+      font-size: 0.9rem;
+      color: var(--spotify-green);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .fs-bottom {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .fs-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
     }
 
     /* Mobile Adaptation */
@@ -734,7 +898,7 @@
       }
 
       main {
-        padding: 12px 12px 140px;
+        padding: 12px 12px 155px;
         gap: 14px;
       }
 
@@ -749,8 +913,8 @@
         gap: 14px;
       }
 
-      .shortcuts-hint {
-        display: none;
+      .shortcuts-grid {
+        grid-template-columns: 1fr;
       }
 
       input[type="range"] {
@@ -763,9 +927,9 @@
       }
 
       .transport-bar {
-        padding: 10px 14px;
+        padding: 8px 12px;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
       }
 
       .transport-progress {
@@ -774,13 +938,9 @@
         max-width: 100%;
       }
 
-      .status-pill {
-        display: none;
-      }
-
       .btn {
-        padding: 8px 13px;
-        font-size: 0.8rem;
+        padding: 8px 12px;
+        font-size: 0.78rem;
       }
     }
   </style>
@@ -792,7 +952,7 @@
       <div class="brand-icon">≈</div>
       <div>
         <h1>Automix Studio</h1>
-        <span>Плейлист-склейки, зум дорожек и экспорт MP3/WAV</span>
+        <span>Плейлист-склейки, live-EQ, винил-плеер и экспорт MP3/WAV</span>
       </div>
     </div>
     <div class="header-actions">
@@ -824,7 +984,7 @@
       <div class="timeline-box">
         <div class="control-label-row" style="font-size: 0.74rem;">
           <span>Общая карта склейки (нажмите для перемотки)</span>
-          <span id="timelineHint">Стыки выделены перекрытием</span>
+          <span>Стыки выделены перекрытием</span>
         </div>
         <div class="timeline-track-bar" id="visualTimeline"></div>
       </div>
@@ -833,7 +993,23 @@
       <div class="transition-tabs" id="transitionTabs"></div>
     </section>
 
-    <!-- 2. Two Active Decks for Selected Transition -->
+    <!-- 2. Dual-Waveform Overlap View (Interactive Beat-Match Box) -->
+    <section class="overlap-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>Стык в наложении: <span id="overlapPairTitle" style="color: var(--spotify-green);">#1 + #2</span></span>
+          <span class="badge-pill">Зелёный: выход A • Синий: вход B</span>
+        </div>
+        <span style="font-size: 0.75rem; color: var(--text-secondary);">
+          Тяните мышкой или пальцем, чтобы совместить биты
+        </span>
+      </div>
+      <div class="overlap-canvas-wrap" id="overlapWrap">
+        <canvas class="overlap-canvas" id="overlapCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- 3. Two Active Decks for Selected Transition -->
     <section class="decks-grid">
       <!-- Deck A (Outgoing) -->
       <article class="deck-card deck-a focused-deck" id="cardDeckA">
@@ -856,7 +1032,7 @@
             <button type="button" class="zoom-btn" data-zoom="8">8x</button>
             <button type="button" class="zoom-btn" data-zoom="12">12x</button>
           </div>
-          <button type="button" class="cue-btn" id="cuePlayA" title="Слушать с жёлтого курсора (Shift+Пробел)">
+          <button type="button" class="cue-btn" id="cuePlayA" title="Слушать микс с жёлтого курсора (Shift+Пробел)">
             ▶ Слушать с <span id="cueTimeA">00:00</span>
           </button>
         </div>
@@ -888,7 +1064,7 @@
 
         <div class="control-group">
           <div class="control-label-row">
-            <span>Скорость / Темп (Pitch)</span>
+            <span>Скорость / Темп (Live Pitch)</span>
             <strong id="rateAVal">1.00x</strong>
           </div>
           <input type="range" id="rateARange" min="0.80" max="1.20" step="0.005" value="1.00" />
@@ -936,7 +1112,7 @@
             <button type="button" class="zoom-btn" data-zoom="8">8x</button>
             <button type="button" class="zoom-btn" data-zoom="12">12x</button>
           </div>
-          <button type="button" class="cue-btn" id="cuePlayB" title="Слушать с жёлтого курсора (Shift+Пробел)">
+          <button type="button" class="cue-btn" id="cuePlayB" title="Слушать микс с жёлтого курсора (Shift+Пробел)">
             ▶ Слушать с <span id="cueTimeB">00:00</span>
           </button>
         </div>
@@ -968,7 +1144,7 @@
 
         <div class="control-group">
           <div class="control-label-row">
-            <span>Скорость / Темп (Pitch)</span>
+            <span>Скорость / Темп (Live Pitch)</span>
             <strong id="rateBVal">1.00x</strong>
           </div>
           <input type="range" id="rateBRange" min="0.80" max="1.20" step="0.005" value="1.00" />
@@ -991,7 +1167,7 @@
       </article>
     </section>
 
-    <!-- 3. Crossfade & Curve Settings for Selected Transition -->
+    <!-- 4. Crossfade Curves & Full Hotkeys Reference -->
     <section class="mixer-panel">
       <div class="control-group" style="gap: 12px;">
         <div>
@@ -1004,37 +1180,45 @@
           <input type="range" id="cfDurationRange" min="0.5" max="20" step="0.5" value="6.5" style="margin-top: 8px;" />
         </div>
 
-        <div class="shortcuts-hint">
-          <strong>Горячие клавиши:</strong>
-          <kbd>Space</kbd> — микс пауза/старт •
-          <kbd>Shift</kbd>+<kbd>Space</kbd> — слушать активную деку с жёлтого курсора •
-          <kbd>1</kbd>/<kbd>2</kbd> — выбор деки •
-          <kbd>Shift</kbd>+<kbd>ЛКМ</kbd> — поставить курсор •
-          <kbd>ПКМ</kbd> — тащить волну
+        <div>
+          <div class="control-label-row">
+            <span style="font-size: 0.88rem; font-weight: 600; color: #fff;">Характер и форма кривой перехода</span>
+          </div>
+          <div class="curve-buttons" id="curveSelector">
+            <button type="button" class="curve-btn active" data-curve="equal">
+              Equal Power (Дуга)
+              <small>Выпуклая кривая Spotify без провала</small>
+            </button>
+            <button type="button" class="curve-btn" data-curve="bassswap">
+              Bass Swap (Двойная)
+              <small>Ступенчатая смена баса + плавный верх</small>
+            </button>
+            <button type="button" class="curve-btn" data-curve="linear">
+              Линейный (Прямая)
+              <small>Равномерная диагональная кривая</small>
+            </button>
+            <button type="button" class="curve-btn" data-curve="exp">
+              Быстрый финал (Резкий)
+              <small>Вогнутый резкий спад в конце</small>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div>
-        <div class="control-label-row">
-          <span style="font-size: 0.88rem; font-weight: 600; color: #fff;">Характер кривой перехода</span>
-        </div>
-        <div class="curve-buttons" id="curveSelector">
-          <button type="button" class="curve-btn active" data-curve="equal">
-            Equal Power
-            <small>Фирменная плавность Spotify</small>
-          </button>
-          <button type="button" class="curve-btn" data-curve="bassswap">
-            Bass Swap
-            <small>Плавная смена баса без гула</small>
-          </button>
-          <button type="button" class="curve-btn" data-curve="linear">
-            Линейный
-            <small>Равномерное затухание</small>
-          </button>
-          <button type="button" class="curve-btn" data-curve="exp">
-            Быстрый финал
-            <small>Резкий выход в конце</small>
-          </button>
+      <!-- Full Hotkeys & Gestures Reference -->
+      <div class="shortcuts-card">
+        <div style="font-weight: 700; color: #fff; font-size: 0.82rem;">Все горячие клавиши и управление</div>
+        <div class="shortcuts-grid">
+          <div class="shortcut-item"><span>Старт / Пауза микса</span><kbd>Space</kbd></div>
+          <div class="shortcut-item"><span>Играть с курсора (с переходом)</span><kbd>Shift + Space</kbd></div>
+          <div class="shortcut-item"><span>Выбрать активную деку A / B</span><kbd>1</kbd> / <kbd>2</kbd></div>
+          <div class="shortcut-item"><span>Плеер во весь экран (Винил)</span><kbd>F</kbd></div>
+          <div class="shortcut-item"><span>Двигать границу перехода</span><kbd>ЛКМ / Тап</kbd></div>
+          <div class="shortcut-item"><span>Поставить жёлтый курсор</span><kbd>Shift + ЛКМ</kbd></div>
+          <div class="shortcut-item"><span>Тащить волну при зуме</span><kbd>ПКМ / Свайп</kbd></div>
+          <div class="shortcut-item"><span>Приблизить / Отдалить волну</span><kbd>Колёсико</kbd></div>
+          <div class="shortcut-item"><span>Точный сдвиг границы ±0.1с</span><kbd>←</kbd> / <kbd>→</kbd></div>
+          <div class="shortcut-item"><span>Курсор на смартфоне</span><kbd>Долгий тап</kbd></div>
         </div>
       </div>
     </section>
@@ -1050,7 +1234,9 @@
     </div>
 
     <div class="transport-progress">
-      <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0" />
+      <div class="themed-seek-wrap" id="themedSeekWrap" title="Нажмите или потяните для перемотки (зелёные зоны — переходы)">
+        <canvas class="themed-seek-canvas" id="themedSeekCanvas"></canvas>
+      </div>
       <div class="time-row">
         <span id="currentTimeLabel">00:00</span>
         <span id="zoneLabel">Готово к сведению</span>
@@ -1058,30 +1244,88 @@
       </div>
     </div>
 
-    <div class="status-pill" id="statusPill">Web Audio Engine</div>
+    <div class="transport-right">
+      <select id="seekThemeSelect" class="theme-select" title="Дизайн нижней полосы прогресса">
+        <option value="spotify">Тема: Spotify</option>
+        <option value="boat">Тема: Кораблик</option>
+        <option value="duck">Тема: Уточка</option>
+        <option value="vinyl">Тема: Винил</option>
+      </select>
+      <button id="openFullscreenBtn" class="btn btn-secondary btn-sm" title="Открыть виниловый плеер во весь экран (F)">
+        ⛶ Экран
+      </button>
+    </div>
   </footer>
+
+  <!-- Fullscreen Vinyl Player Modal -->
+  <div class="fullscreen-overlay" id="fullscreenOverlay">
+    <div class="fs-top">
+      <div class="brand">
+        <div class="brand-icon">≈</div>
+        <div>
+          <h1 style="font-size: 1rem;">Automix Vinyl Mode</h1>
+          <span>Полноэкранный режим прослушивания</span>
+        </div>
+      </div>
+      <button id="closeFullscreenBtn" class="btn btn-secondary">✕ Закрыть (Esc)</button>
+    </div>
+
+    <div class="fs-center">
+      <div class="vinyl-stage">
+        <canvas class="vinyl-canvas" id="vinylCanvas"></canvas>
+      </div>
+      <div>
+        <h2 class="fs-track-title" id="fsTrackTitle">Sunset Rhodes (Lo-Fi)</h2>
+        <div class="fs-track-sub" id="fsTrackSub">Готово к воспроизведению</div>
+      </div>
+    </div>
+
+    <div class="fs-bottom">
+      <div class="themed-seek-wrap" id="fsSeekWrap" style="height: 32px;">
+        <canvas class="themed-seek-canvas" id="fsSeekCanvas"></canvas>
+      </div>
+      <div class="time-row">
+        <span id="fsCurrentTime">00:00</span>
+        <span id="fsZoneLabel">Automix</span>
+        <span id="fsEndTime">00:00</span>
+      </div>
+      <div class="fs-controls-row">
+        <button id="fsPreviewBtn" class="btn btn-secondary">Слушать ближайший стык</button>
+        <button id="fsPlayPauseBtn" class="play-circle" style="width: 56px; height: 56px; font-size: 1.3rem;">▶</button>
+        <select id="fsThemeSelect" class="theme-select">
+          <option value="spotify">Тема: Spotify</option>
+          <option value="boat">Тема: Кораблик</option>
+          <option value="duck">Тема: Уточка</option>
+          <option value="vinyl">Тема: Винил</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
   <script>
     const ZOOM_LEVELS = [1, 2, 4, 8, 12];
 
     const state = {
       ctx: null,
+      analyser: null,
+      freqData: null,
       tracks: [],
       transitions: [],
       activeTransIdx: 0,
-      focusedDeck: 'A', // 'A' or 'B' for Shift+Space
+      focusedDeck: 'A',
       zoomA: 1,
       zoomB: 1,
       cueA: 0,
       cueB: 0,
-      playMode: 'none', // 'none' | 'mix' | 'solo'
-      soloDeck: null,   // 'A' | 'B'
-      soloStartOffset: 0,
-      soloPlayhead: -1,
+      seekTheme: 'spotify',
+      isFullscreen: false,
+      vinylAngle: 0,
+      tonearmAngle: 0, // 0 = parked, 1 = on record
       isPlaying: false,
       startTimeCtx: 0,
       pauseOffset: 0,
       activeNodes: [],
+      liveTrackNodes: new Map(), // trackId -> [{ src, low, mid, high }] for real-time EQ & rate
       rafId: null
     };
 
@@ -1092,6 +1336,9 @@
       addTracksInput: document.getElementById('addTracksInput'),
       visualTimeline: document.getElementById('visualTimeline'),
       transitionTabs: document.getElementById('transitionTabs'),
+      overlapPairTitle: document.getElementById('overlapPairTitle'),
+      overlapWrap: document.getElementById('overlapWrap'),
+      overlapCanvas: document.getElementById('overlapCanvas'),
       cardDeckA: document.getElementById('cardDeckA'),
       cardDeckB: document.getElementById('cardDeckB'),
       badgeA: document.getElementById('badgeA'),
@@ -1133,14 +1380,29 @@
       curveSelector: document.getElementById('curveSelector'),
       playPauseBtn: document.getElementById('playPauseBtn'),
       previewTransitionBtn: document.getElementById('previewTransitionBtn'),
-      seekBar: document.getElementById('seekBar'),
+      themedSeekWrap: document.getElementById('themedSeekWrap'),
+      themedSeekCanvas: document.getElementById('themedSeekCanvas'),
+      seekThemeSelect: document.getElementById('seekThemeSelect'),
       currentTimeLabel: document.getElementById('currentTimeLabel'),
       endTimeLabel: document.getElementById('endTimeLabel'),
       zoneLabel: document.getElementById('zoneLabel'),
       loadDemoBtn: document.getElementById('loadDemoBtn'),
       exportMp3Btn: document.getElementById('exportMp3Btn'),
       exportWavBtn: document.getElementById('exportWavBtn'),
-      statusPill: document.getElementById('statusPill')
+      openFullscreenBtn: document.getElementById('openFullscreenBtn'),
+      fullscreenOverlay: document.getElementById('fullscreenOverlay'),
+      closeFullscreenBtn: document.getElementById('closeFullscreenBtn'),
+      vinylCanvas: document.getElementById('vinylCanvas'),
+      fsTrackTitle: document.getElementById('fsTrackTitle'),
+      fsTrackSub: document.getElementById('fsTrackSub'),
+      fsSeekWrap: document.getElementById('fsSeekWrap'),
+      fsSeekCanvas: document.getElementById('fsSeekCanvas'),
+      fsCurrentTime: document.getElementById('fsCurrentTime'),
+      fsEndTime: document.getElementById('fsEndTime'),
+      fsZoneLabel: document.getElementById('fsZoneLabel'),
+      fsPlayPauseBtn: document.getElementById('fsPlayPauseBtn'),
+      fsPreviewBtn: document.getElementById('fsPreviewBtn'),
+      fsThemeSelect: document.getElementById('fsThemeSelect')
     };
 
     function setFocusedDeck(deck) {
@@ -1153,6 +1415,10 @@
       if (!state.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         state.ctx = new AudioCtx();
+        state.analyser = state.ctx.createAnalyser();
+        state.analyser.fftSize = 128;
+        state.freqData = new Uint8Array(state.analyser.frequencyBinCount);
+        state.analyser.connect(state.ctx.destination);
       }
       if (state.ctx.state === 'suspended') {
         state.ctx.resume();
@@ -1350,7 +1616,7 @@
       ];
       state.activeTransIdx = 0;
       state.pauseOffset = 0;
-      state.cueA = 14.0;
+      state.cueA = 12.0;
       state.cueB = 0.0;
       refreshAll();
     }
@@ -1359,7 +1625,6 @@
       if (!fileList || !fileList.length) return;
       stopPlayback();
       const ctx = getAudioContext();
-      el.statusPill.textContent = 'Загрузка треков...';
 
       for (const file of fileList) {
         try {
@@ -1377,7 +1642,6 @@
         state.activeTransIdx = Math.max(0, state.tracks.length - 2);
       }
       refreshAll();
-      el.statusPill.textContent = 'Готово';
     }
 
     function computeTimeline() {
@@ -1443,7 +1707,7 @@
       renderTransitionTabs();
       renderVisualTimeline();
       syncDecksFromState();
-      drawWaveforms();
+      drawAllVisuals();
     }
 
     function renderQueue() {
@@ -1451,7 +1715,7 @@
       el.trackCount.textContent = state.tracks.length;
       el.totalPlaylistDur.textContent = formatTime(tl.totalDuration);
       el.endTimeLabel.textContent = formatTime(tl.totalDuration);
-      el.seekBar.max = tl.totalDuration || 100;
+      el.fsEndTime.textContent = formatTime(tl.totalDuration);
 
       el.queueList.innerHTML = '';
       state.tracks.forEach((tr, idx) => {
@@ -1485,6 +1749,7 @@
           if (idx === state.activeTransIdx + 1) el.editTitleB.value = e.target.value;
           renderTransitionTabs();
           renderVisualTimeline();
+          updateFullscreenTrackInfo(state.pauseOffset);
         });
       });
 
@@ -1517,7 +1782,7 @@
         btn.textContent = `Стык #${i + 1}: ${shortName(tA.name)} → ${shortName(tB.name)}`;
         btn.addEventListener('click', () => {
           state.activeTransIdx = i;
-          state.cueA = Math.max(0, (tA.buffer.duration / tA.rate) - state.transitions[i].outOffsetFromEnd - 2);
+          state.cueA = Math.max(0, (tA.buffer.duration / tA.rate) - state.transitions[i].outOffsetFromEnd - 3);
           state.cueB = state.transitions[i].inOffset;
           refreshAll();
         });
@@ -1564,6 +1829,7 @@
       el.badgeA.textContent = `Трек #${idxA + 1} • Уходящий`;
       el.badgeB.textContent = `Трек #${idxB + 1} • Входящий`;
       el.activePairLabel.textContent = `#${idxA + 1} → #${idxB + 1}`;
+      el.overlapPairTitle.textContent = `#${idxA + 1} ${shortName(trA.name)} + #${idxB + 1} ${shortName(trB.name)}`;
 
       el.editTitleA.value = trA.name;
       el.editTitleB.value = trB.name;
@@ -1616,6 +1882,72 @@
       });
     }
 
+    // Helper: Evaluate Curve Gain at progress p in [0..1]
+    function evalCurveOut(curveType, p) {
+      if (curveType === 'linear') return 1 - p;
+      if (curveType === 'exp') return Math.pow(1 - p, 2.5);
+      return Math.cos(p * 0.5 * Math.PI); // equal & bassswap
+    }
+
+    function evalCurveIn(curveType, p) {
+      if (curveType === 'linear') return p;
+      if (curveType === 'exp') return Math.pow(p, 0.55);
+      return Math.sin(p * 0.5 * Math.PI); // equal & bassswap
+    }
+
+    // Draw True Curve Shape on Canvas
+    function drawTransitionCurveShape(ctx, curveType, isOutgoing, xStart, xEnd, topY, botY, strokeColor) {
+      const span = Math.max(2, xEnd - xStart);
+      const steps = 40;
+      ctx.save();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+
+      for (let i = 0; i <= steps; i++) {
+        const p = i / steps;
+        const val = isOutgoing ? evalCurveOut(curveType, p) : evalCurveIn(curveType, p);
+        const x = xStart + p * span;
+        const y = botY - val * (botY - topY);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // For Bass Swap, draw second dashed line showing low-end swap step
+      if (curveType === 'bassswap') {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const p = i / steps;
+          let bassVal;
+          if (isOutgoing) {
+            bassVal = p < 0.55 ? 1 - (p / 0.55) : 0;
+          } else {
+            bassVal = p < 0.45 ? 0 : (p - 0.45) / 0.55;
+          }
+          const x = xStart + p * span;
+          const y = botY - bassVal * (botY - topY);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawAllVisuals(currentMixTime = state.pauseOffset) {
+      drawWaveforms(currentMixTime);
+      drawOverlapCanvas(currentMixTime);
+      drawThemedSeekbars(currentMixTime);
+      if (state.isFullscreen) {
+        drawVinylPlayer(currentMixTime);
+      }
+    }
+
+    // 1. Draw Deck Waveforms with Dedicated Bottom Time Ruler & Ghost Overlap
     function drawWaveforms(currentMixTime = state.pauseOffset) {
       if (state.tracks.length < 2) return;
       const idxA = state.activeTransIdx;
@@ -1628,7 +1960,9 @@
         canvas: el.canvasA,
         inner: el.innerA,
         track: state.tracks[idxA],
+        otherTrack: state.tracks[idxB],
         item: itemA,
+        otherItem: itemB,
         zoom: state.zoomA,
         cueTime: state.cueA,
         color: '#1db954',
@@ -1640,7 +1974,9 @@
         canvas: el.canvasB,
         inner: el.innerB,
         track: state.tracks[idxB],
+        otherTrack: state.tracks[idxA],
         item: itemB,
+        otherItem: itemA,
         zoom: state.zoomB,
         cueTime: state.cueB,
         color: '#3b82f6',
@@ -1649,7 +1985,7 @@
       });
     }
 
-    function drawDeckWaveform({ canvas, inner, track, item, zoom, cueTime, color, deck, currentMixTime }) {
+    function drawDeckWaveform({ canvas, inner, track, otherTrack, item, otherItem, zoom, cueTime, color, deck, currentMixTime }) {
       inner.style.width = `${zoom * 100}%`;
       const rect = inner.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
@@ -1660,13 +1996,17 @@
       ctx.scale(dpr, dpr);
 
       const w = rect.width;
-      const h = rect.height;
-      ctx.clearRect(0, 0, w, h);
+      const totalH = rect.height;
+      const rulerH = 22; // Dedicated bottom time ruler so numbers never overlap audio bars
+      const h = totalH - rulerH;
+
+      ctx.clearRect(0, 0, w, totalH);
 
       const dur = track.buffer.duration / track.rate;
+      const otherDur = otherTrack.buffer.duration / otherTrack.rate;
       if (dur <= 0) return;
 
-      // Crossfade highlight zone & draggable boundary handle
+      // Crossfade highlight zone + Ghost waveform of paired track + Curve shape
       if (deck === 'A') {
         const cfStartTrack = dur - item.outOffsetFromEnd;
         const cfEndTrack = cfStartTrack + item.cfOutDur;
@@ -1679,23 +2019,31 @@
         }
 
         const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
-        grad.addColorStop(0, 'rgba(29, 185, 84, 0.30)');
-        grad.addColorStop(1, 'rgba(29, 185, 84, 0.03)');
+        grad.addColorStop(0, 'rgba(29, 185, 84, 0.28)');
+        grad.addColorStop(1, 'rgba(29, 185, 84, 0.04)');
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
-        // Fade-out slope
-        ctx.strokeStyle = '#1ed760';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(xStart, 14);
-        ctx.lineTo(xEnd, h - 14);
-        ctx.stroke();
+        // Ghost waveform of Track B inside the crossfade zone
+        if (item.cfOutDur > 0.1 && otherDur > 0) {
+          const cfWidthPx = xEnd - xStart;
+          const samplesCount = Math.max(12, Math.floor(cfWidthPx / 3));
+          ctx.fillStyle = 'rgba(96, 165, 250, 0.35)';
+          for (let i = 0; i < samplesCount; i++) {
+            const frac = i / samplesCount;
+            const timeInB = otherItem.inOffset + frac * item.cfOutDur;
+            const bIdx = Math.min(otherTrack.peaks.length - 1, Math.floor((timeInB / otherDur) * otherTrack.peaks.length));
+            const peak = otherTrack.peaks[bIdx] || 0;
+            const barH = Math.max(2, peak * (h * 0.65));
+            ctx.fillRect(xStart + frac * cfWidthPx, (h - barH) / 2, 2, barH);
+          }
+        }
 
-        // Transition Start Marker Handle (Green vertical line + badge)
+        drawTransitionCurveShape(ctx, item.curveOut, true, xStart, xEnd, 14, h - 10, '#1ed760');
+
         ctx.fillStyle = '#1ed760';
         ctx.fillRect(xStart - 1, 0, 2.5, h);
-        ctx.fillRect(xStart - 1, 0, 38, 16);
+        ctx.fillRect(xStart - 1, 0, 40, 16);
         ctx.fillStyle = '#000';
         ctx.font = 'bold 10px sans-serif';
         ctx.fillText('ВЫХОД', xStart + 3, 11);
@@ -1710,28 +2058,37 @@
 
         const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
         grad.addColorStop(0, 'rgba(59, 130, 246, 0.05)');
-        grad.addColorStop(1, 'rgba(59, 130, 246, 0.32)');
+        grad.addColorStop(1, 'rgba(59, 130, 246, 0.30)');
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
-        // Fade-in slope
-        ctx.strokeStyle = '#60a5fa';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(xStart, h - 14);
-        ctx.lineTo(xEnd, 14);
-        ctx.stroke();
+        // Ghost waveform of Track A inside the crossfade zone
+        if (item.cfInDur > 0.1 && otherDur > 0) {
+          const cfWidthPx = xEnd - xStart;
+          const samplesCount = Math.max(12, Math.floor(cfWidthPx / 3));
+          const cfStartInA = otherDur - otherItem.outOffsetFromEnd;
+          ctx.fillStyle = 'rgba(30, 215, 96, 0.35)';
+          for (let i = 0; i < samplesCount; i++) {
+            const frac = i / samplesCount;
+            const timeInA = cfStartInA + frac * item.cfInDur;
+            const aIdx = Math.min(otherTrack.peaks.length - 1, Math.floor((timeInA / otherDur) * otherTrack.peaks.length));
+            const peak = otherTrack.peaks[aIdx] || 0;
+            const barH = Math.max(2, peak * (h * 0.65));
+            ctx.fillRect(xStart + frac * cfWidthPx, (h - barH) / 2, 2, barH);
+          }
+        }
 
-        // Transition Entry Marker Handle (Blue vertical line + badge)
+        drawTransitionCurveShape(ctx, otherItem.curveOut, false, xStart, xEnd, 14, h - 10, '#60a5fa');
+
         ctx.fillStyle = '#60a5fa';
         ctx.fillRect(xStart - 1, 0, 2.5, h);
-        ctx.fillRect(xStart - 1, 0, 34, 16);
+        ctx.fillRect(xStart - 1, 0, 36, 16);
         ctx.fillStyle = '#000';
         ctx.font = 'bold 10px sans-serif';
         ctx.fillText('ВХОД', xStart + 3, 11);
       }
 
-      // Waveform Bars
+      // Main Track Waveform Bars
       const peaks = track.peaks;
       const barWidth = w / peaks.length;
       for (let i = 0; i < peaks.length; i++) {
@@ -1744,15 +2101,30 @@
       }
       ctx.globalAlpha = 1;
 
-      // Time Grid Ticks
-      const secStep = zoom >= 8 ? 1 : (zoom >= 4 ? 2 : (zoom >= 2 ? 5 : 10));
-      ctx.fillStyle = 'rgba(255,255,255,0.38)';
-      ctx.font = '10px sans-serif';
-      for (let s = secStep; s < dur; s += secStep) {
+      // Dedicated Bottom Time Ruler (Smart spacing: at least 68px per label)
+      ctx.fillStyle = '#151515';
+      ctx.fillRect(0, h, w, rulerH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h + 0.5);
+      ctx.lineTo(w, h + 0.5);
+      ctx.stroke();
+
+      const minLabelPx = 68;
+      const rawSecStep = (minLabelPx / w) * dur;
+      const niceSteps = [1, 2, 5, 10, 15, 30, 60, 120];
+      const secStep = niceSteps.find(s => s >= rawSecStep) || 120;
+
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '10px -apple-system, BlinkMacSystemFont, monospace';
+      for (let s = 0; s < dur; s += secStep) {
         const gx = (s / dur) * w;
-        ctx.fillRect(gx, h - 6, 1, 6);
-        if (zoom >= 2) {
-          ctx.fillText(formatTime(s), gx + 3, h - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(gx, h, 1, 5);
+        if (gx + 34 < w) {
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillText(formatTime(s), gx + 4, h + 15);
         }
       }
 
@@ -1769,15 +2141,9 @@
       ctx.restore();
 
       // Active Playback Playhead (White solid line)
-      let localPlayTime = -1;
-      if (state.playMode === 'solo' && state.soloDeck === deck && state.soloPlayhead >= 0) {
-        localPlayTime = state.soloPlayhead;
-      } else if (state.playMode !== 'solo' && currentMixTime >= item.mixStart && currentMixTime <= item.mixEnd) {
-        localPlayTime = item.inOffset + (currentMixTime - item.mixStart);
-      }
-
-      if (localPlayTime >= 0 && localPlayTime <= dur) {
-        const px = (localPlayTime / dur) * w;
+      if (currentMixTime >= item.mixStart && currentMixTime <= item.mixEnd) {
+        const localTime = item.inOffset + (currentMixTime - item.mixStart);
+        const px = (localTime / dur) * w;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -1787,27 +2153,419 @@
       }
     }
 
-    function scheduleFullMixGraph(audioCtx, destination, offsetSeconds = 0) {
+    // 2. Dual-Waveform Overlap View (Interactive Beat-Match Canvas)
+    function drawOverlapCanvas(currentMixTime = state.pauseOffset) {
+      if (state.tracks.length < 2) return;
+      const idxA = state.activeTransIdx;
+      const idxB = state.activeTransIdx + 1;
+      const trA = state.tracks[idxA];
+      const trB = state.tracks[idxB];
+      const tl = computeTimeline();
+      const itemA = tl.items[idxA];
+      const itemB = tl.items[idxB];
+
+      const rect = el.overlapWrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      el.overlapCanvas.width = rect.width * dpr;
+      el.overlapCanvas.height = rect.height * dpr;
+
+      const ctx = el.overlapCanvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cfDur = Math.max(1, itemA.cfOutDur);
+      const padSec = Math.min(4, cfDur * 0.45);
+      const viewDur = cfDur + padSec * 2;
+      const viewStartMix = (itemA.mixEnd - cfDur) - padSec;
+
+      const cfLeftX = (padSec / viewDur) * w;
+      const cfRightX = ((padSec + cfDur) / viewDur) * w;
+
+      // Highlight central crossfade zone
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.fillRect(cfLeftX, 0, cfRightX - cfLeftX, h);
+
+      const durA = trA.buffer.duration / trA.rate;
+      const durB = trB.buffer.duration / trB.rate;
+      const bars = Math.floor(w / 3);
+
+      // Draw Track A (Green) & Track B (Blue) overlaid
+      for (let i = 0; i < bars; i++) {
+        const frac = i / bars;
+        const mixT = viewStartMix + frac * viewDur;
+        const x = frac * w;
+
+        // Track A bar
+        if (mixT >= itemA.mixStart && mixT <= itemA.mixEnd) {
+          const localA = itemA.inOffset + (mixT - itemA.mixStart);
+          const idxPeakA = Math.min(trA.peaks.length - 1, Math.floor((localA / durA) * trA.peaks.length));
+          const pA = trA.peaks[idxPeakA] || 0;
+          const barHA = Math.max(2, pA * (h * 0.78));
+          ctx.fillStyle = 'rgba(29, 185, 84, 0.62)';
+          ctx.fillRect(x, (h - barHA) / 2, 2, barHA);
+        }
+
+        // Track B bar
+        if (mixT >= itemB.mixStart && mixT <= itemB.mixEnd) {
+          const localB = itemB.inOffset + (mixT - itemB.mixStart);
+          const idxPeakB = Math.min(trB.peaks.length - 1, Math.floor((localB / durB) * trB.peaks.length));
+          const pB = trB.peaks[idxPeakB] || 0;
+          const barHB = Math.max(2, pB * (h * 0.78));
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.62)';
+          ctx.fillRect(x + 1, (h - barHB) / 2, 2, barHB);
+        }
+      }
+
+      // Draw both curves overlaid in the crossfade box
+      drawTransitionCurveShape(ctx, itemA.curveOut, true, cfLeftX, cfRightX, 10, h - 10, '#1ed760');
+      drawTransitionCurveShape(ctx, itemA.curveOut, false, cfLeftX, cfRightX, 10, h - 10, '#60a5fa');
+
+      // Boundaries
+      ctx.strokeStyle = '#1ed760';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cfLeftX, 0); ctx.lineTo(cfLeftX, h); ctx.stroke();
+
+      ctx.strokeStyle = '#60a5fa';
+      ctx.beginPath(); ctx.moveTo(cfRightX, 0); ctx.lineTo(cfRightX, h); ctx.stroke();
+
+      // Playhead in overlap box
+      if (currentMixTime >= viewStartMix && currentMixTime <= viewStartMix + viewDur) {
+        const px = ((currentMixTime - viewStartMix) / viewDur) * w;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+      }
+    }
+
+    // 3. Custom Themed Bottom Seekbars (Spotify / Boat / Duck / Vinyl)
+    function drawThemedSeekbars(currentMixTime = state.pauseOffset) {
+      renderSingleThemedSeekbar(el.themedSeekCanvas, el.themedSeekWrap, currentMixTime);
+      if (state.isFullscreen) {
+        renderSingleThemedSeekbar(el.fsSeekCanvas, el.fsSeekWrap, currentMixTime);
+      }
+    }
+
+    function renderSingleThemedSeekbar(canvas, wrap, currentMixTime) {
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const padX = 14;
+      const trackW = Math.max(10, w - padX * 2);
+      const midY = h / 2 + 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const tl = computeTimeline();
+      const total = tl.totalDuration || 1;
+      const progress = Math.max(0, Math.min(1, currentMixTime / total));
+      const thumbX = padX + progress * trackW;
+      const theme = state.seekTheme;
+
+      // Helper to highlight all crossfade transition zones along the track
+      function drawTransitionZonesOnBar(yTop, barHeight, fillStyle) {
+        tl.items.forEach(item => {
+          if (item.cfOutDur > 0.05) {
+            const startRatio = (item.mixEnd - item.cfOutDur) / total;
+            const widthRatio = item.cfOutDur / total;
+            ctx.fillStyle = fillStyle;
+            ctx.fillRect(padX + startRatio * trackW, yTop, Math.max(3, widthRatio * trackW), barHeight);
+          }
+        });
+      }
+
+      if (theme === 'spotify' || theme === 'vinyl') {
+        // Track background
+        ctx.fillStyle = '#333333';
+        ctx.beginPath();
+        ctx.roundRect(padX, midY - 3, trackW, 6, 3);
+        ctx.fill();
+
+        // Highlight transition zones in bright emerald/amber
+        drawTransitionZonesOnBar(midY - 3, 6, 'rgba(29, 185, 84, 0.45)');
+
+        // Played progress fill
+        ctx.fillStyle = '#1db954';
+        ctx.beginPath();
+        ctx.roundRect(padX, midY - 3, Math.max(0, thumbX - padX), 6, 3);
+        ctx.fill();
+
+        if (theme === 'spotify') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(thumbX, midY, 7, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Mini spinning vinyl thumb
+          ctx.save();
+          ctx.translate(thumbX, midY);
+          ctx.rotate(state.vinylAngle);
+          ctx.fillStyle = '#111';
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#555';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#1db954';
+          ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, -1, 8, 1.5);
+          ctx.restore();
+        }
+      } else if (theme === 'boat' || theme === 'duck') {
+        // Animated sea waves across the bar
+        const phase = performance.now() * 0.004;
+        drawTransitionZonesOnBar(midY - 5, 10, 'rgba(29, 185, 84, 0.35)');
+
+        // Unplayed water
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = padX; x <= padX + trackW; x += 3) {
+          const y = midY + Math.sin(x * 0.14 + phase) * 2.5;
+          if (x === padX) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Played bright water
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let x = padX; x <= thumbX; x += 3) {
+          const y = midY + Math.sin(x * 0.14 + phase) * 2.5;
+          if (x === padX) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Bobbing position on the wave
+        const waveY = midY + Math.sin(thumbX * 0.14 + phase) * 2.5;
+        const bobAngle = Math.cos(thumbX * 0.14 + phase) * 0.14;
+
+        ctx.save();
+        ctx.translate(thumbX, waveY - 3);
+        ctx.rotate(bobAngle);
+
+        if (theme === 'boat') {
+          // Cute Sailboat
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(0, -13);
+          ctx.lineTo(9, -3);
+          ctx.lineTo(0, -3);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#1db954';
+          ctx.beginPath();
+          ctx.moveTo(-1, -11);
+          ctx.lineTo(-8, -3);
+          ctx.lineTo(-1, -3);
+          ctx.closePath();
+          ctx.fill();
+
+          // Hull
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(-10, -2);
+          ctx.lineTo(10, -2);
+          ctx.lineTo(7, 3);
+          ctx.lineTo(-7, 3);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Rubber Duck
+          ctx.fillStyle = '#facc15';
+          // Body
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 9, 5.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Head
+          ctx.beginPath();
+          ctx.arc(5, -6, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Orange Beak
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(8.5, -7);
+          ctx.lineTo(13, -5.5);
+          ctx.lineTo(8.5, -4);
+          ctx.closePath();
+          ctx.fill();
+          // Eye
+          ctx.fillStyle = '#000';
+          ctx.beginPath();
+          ctx.arc(6, -7, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4. Fullscreen Spinning Vinyl Player
+    function drawVinylPlayer(currentMixTime = state.pauseOffset) {
+      const rect = el.vinylCanvas.parentElement.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      el.vinylCanvas.width = rect.width * dpr;
+      el.vinylCanvas.height = rect.height * dpr;
+
+      const ctx = el.vinylCanvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const cx = w * 0.46;
+      const cy = h * 0.52;
+      const radius = Math.min(w, h) * 0.42;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Audio-reactive outer glow
+      let bassEnergy = 0;
+      if (state.analyser && state.isPlaying) {
+        state.analyser.getByteFrequencyData(state.freqData);
+        for (let i = 0; i < 8; i++) bassEnergy += state.freqData[i];
+        bassEnergy = (bassEnergy / (8 * 255));
+      }
+
+      const glowGrad = ctx.createRadialGradient(cx, cy, radius * 0.85, cx, cy, radius * (1.12 + bassEnergy * 0.14));
+      glowGrad.addColorStop(0, 'rgba(29, 185, 84, 0.35)');
+      glowGrad.addColorStop(1, 'rgba(29, 185, 84, 0)');
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating Vinyl Disc
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.vinylAngle);
+
+      // Disc Base
+      ctx.fillStyle = '#101010';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2a2a2a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Grooves
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 1;
+      for (let r = radius * 0.42; r < radius * 0.94; r += 5) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Light Sheen Reflection
+      const sheen = ctx.createConicGradient(0, 0, 0);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.12, 'rgba(255,255,255,0.09)');
+      sheen.addColorStop(0.25, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.62, 'rgba(255,255,255,0.08)');
+      sheen.addColorStop(0.75, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sheen;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Center Label (Spotify Green)
+      const labelR = radius * 0.34;
+      ctx.fillStyle = '#1db954';
+      ctx.beginPath();
+      ctx.arc(0, 0, labelR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0a0a0a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('AUTOMIX', 0, -labelR * 0.38);
+      ctx.font = '9px sans-serif';
+      ctx.fillText('33⅓ RPM', 0, labelR * 0.55);
+
+      // Spindle Hole
+      ctx.fillStyle = '#121212';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Tonearm (Needle) on top-right
+      const pivotX = cx + radius * 0.95;
+      const pivotY = cy - radius * 0.78;
+      const armRestAngle = 0.25;
+      const armPlayAngle = 0.62;
+      const currentArmAngle = armRestAngle + state.tonearmAngle * (armPlayAngle - armRestAngle);
+
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(currentArmAngle);
+
+      // Pivot base
+      ctx.fillStyle = '#3f3f46';
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a1a1aa';
+      ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+
+      // Arm rod
+      ctx.strokeStyle = '#d4d4d8';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, radius * 1.15);
+      ctx.stroke();
+
+      // Cartridge head
+      ctx.fillStyle = '#1db954';
+      ctx.fillRect(-5, radius * 1.1, 10, 16);
+      ctx.restore();
+    }
+
+    function updateFullscreenTrackInfo(currentMixTime) {
+      const tl = computeTimeline();
+      const activeItems = tl.items.filter(it => currentMixTime >= it.mixStart && currentMixTime <= it.mixEnd);
+      if (activeItems.length > 1) {
+        el.fsTrackTitle.textContent = `${activeItems[0].track.name} → ${activeItems[1].track.name}`;
+        el.fsTrackSub.textContent = `Кроссфейд стыка #${activeItems[0].trackIndex + 1} → #${activeItems[1].trackIndex + 1}`;
+      } else if (activeItems.length === 1) {
+        el.fsTrackTitle.textContent = activeItems[0].track.name;
+        el.fsTrackSub.textContent = `Трек #${activeItems[0].trackIndex + 1} из ${state.tracks.length} • ~${Math.round(activeItems[0].track.bpm * activeItems[0].track.rate)} BPM`;
+      }
+    }
+
+    // Build Multi-Track Web Audio Graph with Live EQ & Live PlaybackRate references
+    function scheduleFullMixGraph(audioCtx, destination, offsetSeconds = 0, trackLiveNodes = false) {
       const tl = computeTimeline();
       const now = audioCtx.currentTime;
       const nodes = [];
       const steps = 64;
+
+      if (trackLiveNodes) {
+        state.liveTrackNodes.clear();
+      }
 
       function getCurves(curveType) {
         const curveOut = new Float32Array(steps);
         const curveIn = new Float32Array(steps);
         for (let i = 0; i < steps; i++) {
           const p = i / (steps - 1);
-          if (curveType === 'linear') {
-            curveOut[i] = 1 - p;
-            curveIn[i] = p;
-          } else if (curveType === 'exp') {
-            curveOut[i] = Math.pow(1 - p, 2.2);
-            curveIn[i] = Math.pow(p, 0.65);
-          } else {
-            curveOut[i] = Math.cos(p * 0.5 * Math.PI);
-            curveIn[i] = Math.sin(p * 0.5 * Math.PI);
-          }
+          curveOut[i] = evalCurveOut(curveType, p);
+          curveIn[i] = evalCurveIn(curveType, p);
         }
         return { curveOut, curveIn };
       }
@@ -1844,6 +2602,11 @@
         high.connect(gainNode);
         gainNode.connect(destination);
         nodes.push(src);
+
+        if (trackLiveNodes) {
+          if (!state.liveTrackNodes.has(tr.id)) state.liveTrackNodes.set(tr.id, []);
+          state.liveTrackNodes.get(tr.id).push({ src, low, mid, high });
+        }
 
         const segStartRel = Math.max(0, item.mixStart - offsetSeconds);
         const skipIntoSeg = Math.max(0, offsetSeconds - item.mixStart);
@@ -1901,75 +2664,33 @@
       return nodes;
     }
 
-    // Play a single deck from its Cue point with live moving playhead
-    function playSoloCue(deck) {
+    // Apply EQ & Rate Changes in Real-Time without stopping audio
+    function applyLiveTrackParams(track) {
+      if (!state.ctx || !state.isPlaying) return;
+      const list = state.liveTrackNodes.get(track.id);
+      if (!list) return;
+      const now = state.ctx.currentTime;
+      list.forEach(n => {
+        try {
+          n.src.playbackRate.setTargetAtTime(track.rate, now, 0.02);
+          n.low.gain.setTargetAtTime(track.eq.low, now, 0.02);
+          n.mid.gain.setTargetAtTime(track.eq.mid, now, 0.02);
+          n.high.gain.setTargetAtTime(track.eq.high, now, 0.02);
+        } catch (e) {}
+      });
+    }
+
+    // Start full mix playback from the selected Cue point on Deck A or B (so transition plays too!)
+    function startMixFromCue(deck) {
       const idx = deck === 'A' ? state.activeTransIdx : state.activeTransIdx + 1;
-      const track = state.tracks[idx];
-      if (!track) return;
+      const tl = computeTimeline();
+      const item = tl.items[idx];
+      if (!item) return;
 
       setFocusedDeck(deck);
-      stopPlayback(false);
-
-      const ctx = getAudioContext();
-      const dur = track.buffer.duration / track.rate;
-      const startSec = Math.max(0, Math.min(deck === 'A' ? state.cueA : state.cueB, Math.max(0, dur - 0.1)));
-
-      const src = ctx.createBufferSource();
-      src.buffer = track.buffer;
-      src.playbackRate.value = track.rate;
-
-      const low = ctx.createBiquadFilter();
-      low.type = 'lowshelf';
-      low.frequency.value = 220;
-      low.gain.value = track.eq.low;
-
-      const mid = ctx.createBiquadFilter();
-      mid.type = 'peaking';
-      mid.frequency.value = 1000;
-      mid.gain.value = track.eq.mid;
-
-      const high = ctx.createBiquadFilter();
-      high.type = 'highshelf';
-      high.frequency.value = 4000;
-      high.gain.value = track.eq.high;
-
-      src.connect(low);
-      low.connect(mid);
-      mid.connect(high);
-      high.connect(ctx.destination);
-
-      src.start(ctx.currentTime, startSec * track.rate);
-
-      state.activeNodes = [src];
-      state.isPlaying = true;
-      state.playMode = 'solo';
-      state.soloDeck = deck;
-      state.soloStartOffset = startSec;
-      state.soloPlayhead = startSec;
-      state.startTimeCtx = ctx.currentTime - startSec;
-
-      el.playPauseBtn.textContent = '❚❚';
-      el.zoneLabel.textContent = `Соло (${deck}): ${shortName(track.name)}`;
-
-      const tickSolo = () => {
-        if (!state.isPlaying || state.playMode !== 'solo') return;
-        const pos = ctx.currentTime - state.startTimeCtx;
-        if (pos >= dur) {
-          stopPlayback(false);
-          state.soloPlayhead = -1;
-          drawWaveforms();
-          return;
-        }
-        state.soloPlayhead = pos;
-        if (deck === 'A') {
-          el.cursorALabel.textContent = formatTimePrecise(pos);
-        } else {
-          el.cursorBLabel.textContent = formatTimePrecise(pos);
-        }
-        drawWaveforms();
-        state.rafId = requestAnimationFrame(tickSolo);
-      };
-      state.rafId = requestAnimationFrame(tickSolo);
+      const cueSec = deck === 'A' ? state.cueA : state.cueB;
+      const targetMixTime = Math.max(0, Math.min(tl.totalDuration - 0.1, item.mixStart + (cueSec - item.inOffset)));
+      startPlayback(targetMixTime);
     }
 
     function startPlayback(fromOffset = state.pauseOffset) {
@@ -1982,31 +2703,49 @@
 
       state.pauseOffset = clampedOffset;
       state.startTimeCtx = ctx.currentTime - clampedOffset;
-      state.activeNodes = scheduleFullMixGraph(ctx, ctx.destination, clampedOffset);
+      state.activeNodes = scheduleFullMixGraph(ctx, state.analyser, clampedOffset, true);
       state.isPlaying = true;
-      state.playMode = 'mix';
-      state.soloPlayhead = -1;
       el.playPauseBtn.textContent = '❚❚';
+      el.fsPlayPauseBtn.textContent = '❚❚';
 
-      const tick = () => {
-        if (!state.isPlaying || state.playMode !== 'mix') return;
+      let lastFrameTime = performance.now();
+
+      const tick = (nowPerf) => {
+        if (!state.isPlaying) return;
+        const dt = (nowPerf - lastFrameTime) / 1000;
+        lastFrameTime = nowPerf;
+
         const current = ctx.currentTime - state.startTimeCtx;
-        if (current >= tl.totalDuration) {
+        const currentTl = computeTimeline();
+
+        if (current >= currentTl.totalDuration) {
           stopPlayback(true);
           return;
         }
-        state.pauseOffset = current;
-        el.seekBar.value = current;
-        el.currentTimeLabel.textContent = formatTime(current);
 
-        const activeItems = tl.items.filter(it => current >= it.mixStart && current <= it.mixEnd);
+        state.pauseOffset = current;
+        el.currentTimeLabel.textContent = formatTime(current);
+        el.fsCurrentTime.textContent = formatTime(current);
+        el.endTimeLabel.textContent = formatTime(currentTl.totalDuration);
+        el.fsEndTime.textContent = formatTime(currentTl.totalDuration);
+
+        // Rotate vinyl & lower tonearm smoothly
+        state.vinylAngle = (state.vinylAngle + dt * 2.1) % (Math.PI * 2);
+        state.tonearmAngle = Math.min(1, state.tonearmAngle + dt * 3.5);
+
+        const activeItems = currentTl.items.filter(it => current >= it.mixStart && current <= it.mixEnd);
         if (activeItems.length > 1) {
-          el.zoneLabel.textContent = `Кроссфейд #${activeItems[0].trackIndex + 1} → #${activeItems[1].trackIndex + 1}`;
+          const msg = `Кроссфейд #${activeItems[0].trackIndex + 1} → #${activeItems[1].trackIndex + 1}`;
+          el.zoneLabel.textContent = msg;
+          el.fsZoneLabel.textContent = msg;
         } else if (activeItems.length === 1) {
-          el.zoneLabel.textContent = `Играет #${activeItems[0].trackIndex + 1}: ${shortName(activeItems[0].track.name)}`;
+          const msg = `Играет #${activeItems[0].trackIndex + 1}: ${shortName(activeItems[0].track.name)}`;
+          el.zoneLabel.textContent = msg;
+          el.fsZoneLabel.textContent = msg;
         }
 
-        drawWaveforms(current);
+        updateFullscreenTrackInfo(current);
+        drawAllVisuals(current);
         state.rafId = requestAnimationFrame(tick);
       };
       state.rafId = requestAnimationFrame(tick);
@@ -2020,24 +2759,22 @@
         try { node.disconnect(); } catch (e) {}
       });
       state.activeNodes = [];
+      state.liveTrackNodes.clear();
       el.playPauseBtn.textContent = '▶';
+      el.fsPlayPauseBtn.textContent = '▶';
 
       if (resetToZero) {
-        state.playMode = 'none';
-        state.soloPlayhead = -1;
         state.pauseOffset = 0;
-        el.seekBar.value = 0;
+        state.tonearmAngle = 0;
         el.currentTimeLabel.textContent = '00:00';
+        el.fsCurrentTime.textContent = '00:00';
         el.zoneLabel.textContent = 'Завершено';
-        drawWaveforms(0);
+        el.fsZoneLabel.textContent = 'Завершено';
+        drawAllVisuals(0);
       }
     }
 
-    // Interactive Waveform Controller:
-    // - LMB click / drag: moves Transition In/Out point directly
-    // - Shift + LMB (or long-press on mobile): moves Yellow Cue cursor
-    // - RMB drag (or Middle click drag): pans zoomed waveform left/right
-    // - Mouse Wheel: zooms in/out centered at cursor
+    // Waveform Mouse & Touch Controller (LMB = Transition, Shift+LMB = Cue, RMB = Pan, Wheel = Zoom)
     function setupWaveformInteraction(deck) {
       const isA = deck === 'A';
       const scrollEl = isA ? el.scrollA : el.scrollB;
@@ -2045,7 +2782,7 @@
       const groupEl = isA ? el.zoomGroupA : el.zoomGroupB;
       const zoomKey = isA ? 'zoomA' : 'zoomB';
 
-      let dragMode = null; // 'transition' | 'pan'
+      let dragMode = null;
       let panStartX = 0;
       let panStartScroll = 0;
       let longPressTimer = null;
@@ -2085,24 +2822,17 @@
         const { dur } = getTrackAndDur();
         if (dur <= 0) return;
         const clamped = Number(Math.max(0, Math.min(dur, timeSec)).toFixed(2));
-        if (isA) {
-          state.cueA = clamped;
-        } else {
-          state.cueB = clamped;
-        }
-        state.soloPlayhead = -1;
+        if (isA) state.cueA = clamped;
+        else state.cueB = clamped;
         syncDecksFromState();
-        drawWaveforms();
+        drawAllVisuals();
       }
 
-      // Disable browser context menu on waveform so RMB drag works cleanly
       scrollEl.addEventListener('contextmenu', e => e.preventDefault());
 
-      // Mouse Down
       innerEl.addEventListener('mousedown', e => {
         setFocusedDeck(deck);
 
-        // Right Mouse Button (2) or Middle Mouse Button (1) -> Pan
         if (e.button === 2 || e.button === 1) {
           e.preventDefault();
           dragMode = 'pan';
@@ -2112,7 +2842,6 @@
           return;
         }
 
-        // Left Mouse Button (0)
         if (e.button === 0) {
           const clickedTime = clientXToTrackTime(e.clientX);
           if (e.shiftKey) {
@@ -2130,8 +2859,7 @@
           const dx = e.clientX - panStartX;
           scrollEl.scrollLeft = panStartScroll - dx;
         } else if (dragMode === 'transition') {
-          const t = clientXToTrackTime(e.clientX);
-          applyTransitionPoint(t);
+          applyTransitionPoint(clientXToTrackTime(e.clientX));
         }
       });
 
@@ -2142,18 +2870,15 @@
         }
       });
 
-      // Touch Support (Tap = move transition, Long Press 400ms = set Cue cursor, Swipe = scroll)
       innerEl.addEventListener('touchstart', e => {
         setFocusedDeck(deck);
         if (e.touches.length !== 1) return;
         touchMoved = false;
-        const touch = e.touches[0];
-        const startX = touch.clientX;
+        const startX = e.touches[0].clientX;
 
         longPressTimer = setTimeout(() => {
           if (!touchMoved) {
-            const t = clientXToTrackTime(startX);
-            applyCuePoint(t);
+            applyCuePoint(clientXToTrackTime(startX));
             longPressTimer = null;
           }
         }, 400);
@@ -2172,13 +2897,11 @@
           clearTimeout(longPressTimer);
           longPressTimer = null;
           if (!touchMoved && e.changedTouches.length === 1) {
-            const t = clientXToTrackTime(e.changedTouches[0].clientX);
-            applyTransitionPoint(t);
+            applyTransitionPoint(clientXToTrackTime(e.changedTouches[0].clientX));
           }
         }
       });
 
-      // Zoom via Buttons
       groupEl.addEventListener('click', e => {
         const btn = e.target.closest('.zoom-btn');
         if (!btn) return;
@@ -2186,7 +2909,6 @@
         setZoomLevel(parseInt(btn.dataset.zoom, 10), 0.5);
       });
 
-      // Zoom directly with Mouse Wheel centered on cursor
       scrollEl.addEventListener('wheel', e => {
         e.preventDefault();
         setFocusedDeck(deck);
@@ -2201,11 +2923,9 @@
         const newZoom = ZOOM_LEVELS[idx];
         if (newZoom === oldZoom) return;
 
-        // Keep mouse position anchored during zoom
         const rect = scrollEl.getBoundingClientRect();
         const pointerXInView = e.clientX - rect.left;
         const ratioInFull = (scrollEl.scrollLeft + pointerXInView) / (rect.width * oldZoom);
-
         setZoomLevel(newZoom, ratioInFull, pointerXInView);
       }, { passive: false });
 
@@ -2223,6 +2943,72 @@
       }
     }
 
+    // Overlap Canvas Drag Interaction (Shift Track B relative to Track A)
+    (function setupOverlapInteraction() {
+      let dragging = false;
+      let startX = 0;
+      let startInOffset = 0;
+
+      el.overlapWrap.addEventListener('mousedown', e => {
+        dragging = true;
+        startX = e.clientX;
+        const trans = state.transitions[state.activeTransIdx];
+        startInOffset = trans ? trans.inOffset : 0;
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        const trans = state.transitions[state.activeTransIdx];
+        const trB = state.tracks[state.activeTransIdx + 1];
+        if (!trans || !trB) return;
+
+        const rect = el.overlapWrap.getBoundingClientRect();
+        const dx = e.clientX - startX;
+        const cfDur = Math.max(1, trans.cfDuration);
+        const viewDur = cfDur * 1.9;
+        const deltaSec = -(dx / rect.width) * viewDur;
+
+        const durB = trB.buffer.duration / trB.rate;
+        trans.inOffset = Number(Math.max(0, Math.min(durB - 0.5, startInOffset + deltaSec)).toFixed(2));
+        refreshAll();
+      });
+
+      window.addEventListener('mouseup', () => { dragging = false; });
+    })();
+
+    // Scrubbing on Themed Seekbars (Bottom Bar & Fullscreen)
+    function setupSeekbarScrub(wrapEl) {
+      let scrubbing = false;
+      function scrubTo(clientX) {
+        const tl = computeTimeline();
+        if (tl.totalDuration <= 0) return;
+        const rect = wrapEl.getBoundingClientRect();
+        const padX = 14;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left - padX) / Math.max(10, rect.width - padX * 2)));
+        const target = ratio * tl.totalDuration;
+        state.pauseOffset = target;
+        el.currentTimeLabel.textContent = formatTime(target);
+        el.fsCurrentTime.textContent = formatTime(target);
+        updateFullscreenTrackInfo(target);
+        drawAllVisuals(target);
+        if (state.isPlaying) startPlayback(target);
+      }
+
+      wrapEl.addEventListener('mousedown', e => { scrubbing = true; scrubTo(e.clientX); });
+      window.addEventListener('mousemove', e => { if (scrubbing) scrubTo(e.clientX); });
+      window.addEventListener('mouseup', () => { scrubbing = false; });
+
+      wrapEl.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) scrubTo(e.touches[0].clientX);
+      }, { passive: true });
+      wrapEl.addEventListener('touchmove', e => {
+        if (e.touches.length === 1) scrubTo(e.touches[0].clientX);
+      }, { passive: true });
+    }
+
+    setupSeekbarScrub(el.themedSeekWrap);
+    setupSeekbarScrub(el.fsSeekWrap);
+
     // Export Mix to MP3 or WAV
     async function exportAudio(format = 'mp3') {
       const tl = computeTimeline();
@@ -2231,14 +3017,13 @@
 
       el.exportMp3Btn.disabled = true;
       el.exportWavBtn.disabled = true;
-      el.statusPill.textContent = `Рендеринг ${format.toUpperCase()}...`;
 
       try {
         const sampleRate = 44100;
         const length = Math.ceil(tl.totalDuration * sampleRate);
         const offlineCtx = new OfflineAudioContext(2, length, sampleRate);
 
-        scheduleFullMixGraph(offlineCtx, offlineCtx.destination, 0);
+        scheduleFullMixGraph(offlineCtx, offlineCtx.destination, 0, false);
         const rendered = await offlineCtx.startRendering();
 
         let blob;
@@ -2263,10 +3048,8 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        el.statusPill.textContent = 'Файл скачан';
       } catch (err) {
         alert('Ошибка при создании аудиофайла.');
-        el.statusPill.textContent = 'Ошибка экспорта';
       } finally {
         el.exportMp3Btn.disabled = false;
         el.exportWavBtn.disabled = false;
@@ -2345,33 +3128,62 @@
       return str.replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<').replace(/>/g, '>');
     }
 
+    // Fullscreen Toggle
+    function toggleFullscreen(open) {
+      state.isFullscreen = open;
+      el.fullscreenOverlay.classList.toggle('open', open);
+      if (open) {
+        updateFullscreenTrackInfo(state.pauseOffset);
+        drawAllVisuals(state.pauseOffset);
+      }
+    }
+
+    el.openFullscreenBtn.addEventListener('click', () => toggleFullscreen(true));
+    el.closeFullscreenBtn.addEventListener('click', () => toggleFullscreen(false));
+
+    // Theme Sync between Bottom Bar & Fullscreen
+    function setSeekTheme(val) {
+      state.seekTheme = val;
+      el.seekThemeSelect.value = val;
+      el.fsThemeSelect.value = val;
+      drawThemedSeekbars(state.pauseOffset);
+    }
+    el.seekThemeSelect.addEventListener('change', e => setSeekTheme(e.target.value));
+    el.fsThemeSelect.addEventListener('change', e => setSeekTheme(e.target.value));
+
     // Global Keyboard Shortcuts
     window.addEventListener('keydown', e => {
-      // Ignore hotkeys when typing in track name input
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' && document.activeElement.type === 'text') return;
 
       if (e.code === 'Space') {
         e.preventDefault();
         if (e.shiftKey) {
-          // Shift + Space: Play/Pause Solo from Cue on focused deck
-          if (state.isPlaying && state.playMode === 'solo' && state.soloDeck === state.focusedDeck) {
-            stopPlayback(false);
-          } else {
-            playSoloCue(state.focusedDeck);
-          }
+          startMixFromCue(state.focusedDeck);
         } else {
-          // Space: Play/Pause full mix
-          if (state.isPlaying) {
-            stopPlayback(false);
-          } else {
-            startPlayback(state.pauseOffset);
-          }
+          if (state.isPlaying) stopPlayback(false);
+          else startPlayback(state.pauseOffset);
         }
       } else if (e.code === 'Digit1' && !e.ctrlKey && !e.metaKey) {
         setFocusedDeck('A');
       } else if (e.code === 'Digit2' && !e.ctrlKey && !e.metaKey) {
         setFocusedDeck('B');
+      } else if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        toggleFullscreen(!state.isFullscreen);
+      } else if (e.code === 'Escape' && state.isFullscreen) {
+        toggleFullscreen(false);
+      } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        const trans = state.transitions[state.activeTransIdx];
+        if (!trans) return;
+        const step = e.shiftKey ? 0.5 : 0.1;
+        const dir = e.code === 'ArrowRight' ? 1 : -1;
+        if (state.focusedDeck === 'A') {
+          trans.outOffsetFromEnd = Math.max(0.5, Number((trans.outOffsetFromEnd - dir * step).toFixed(2)));
+        } else {
+          trans.inOffset = Math.max(0, Number((trans.inOffset + dir * step).toFixed(2)));
+        }
+        refreshAll();
       }
     });
 
@@ -2388,26 +3200,22 @@
     el.exportMp3Btn.addEventListener('click', () => exportAudio('mp3'));
     el.exportWavBtn.addEventListener('click', () => exportAudio('wav'));
 
-    el.playPauseBtn.addEventListener('click', () => {
+    const handlePlayPauseClick = () => {
       if (state.isPlaying) stopPlayback(false);
       else startPlayback(state.pauseOffset);
-    });
+    };
+    el.playPauseBtn.addEventListener('click', handlePlayPauseClick);
+    el.fsPlayPauseBtn.addEventListener('click', handlePlayPauseClick);
 
-    el.previewTransitionBtn.addEventListener('click', () => {
+    const handlePreviewClick = () => {
       const tl = computeTimeline();
       const itemA = tl.items[state.activeTransIdx];
       if (!itemA) return;
       const cfStartMix = itemA.mixEnd - itemA.cfOutDur;
       startPlayback(Math.max(0, cfStartMix - 3));
-    });
-
-    el.seekBar.addEventListener('input', e => {
-      const val = parseFloat(e.target.value);
-      state.pauseOffset = val;
-      el.currentTimeLabel.textContent = formatTime(val);
-      drawWaveforms(val);
-      if (state.isPlaying && state.playMode === 'mix') startPlayback(val);
-    });
+    };
+    el.previewTransitionBtn.addEventListener('click', handlePreviewClick);
+    el.fsPreviewBtn.addEventListener('click', handlePreviewClick);
 
     el.visualTimeline.addEventListener('click', e => {
       const tl = computeTimeline();
@@ -2416,10 +3224,9 @@
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const targetTime = ratio * tl.totalDuration;
       state.pauseOffset = targetTime;
-      el.seekBar.value = targetTime;
       el.currentTimeLabel.textContent = formatTime(targetTime);
-      drawWaveforms(targetTime);
-      if (state.isPlaying && state.playMode === 'mix') startPlayback(targetTime);
+      drawAllVisuals(targetTime);
+      if (state.isPlaying) startPlayback(targetTime);
     });
 
     el.editTitleA.addEventListener('input', e => {
@@ -2440,8 +3247,9 @@
       renderVisualTimeline();
     });
 
-    el.cuePlayA.addEventListener('click', () => playSoloCue('A'));
-    el.cuePlayB.addEventListener('click', () => playSoloCue('B'));
+    // Listen from Cue plays full mix so transition is heard
+    el.cuePlayA.addEventListener('click', () => startMixFromCue('A'));
+    el.cuePlayB.addEventListener('click', () => startMixFromCue('B'));
 
     el.outOffsetRange.addEventListener('input', e => {
       const trans = state.transitions[state.activeTransIdx];
@@ -2464,10 +3272,12 @@
       refreshAll();
     });
 
+    // Real-time Speed (Pitch) & EQ
     el.rateARange.addEventListener('input', e => {
       const trA = state.tracks[state.activeTransIdx];
       if (!trA) return;
       trA.rate = parseFloat(e.target.value);
+      applyLiveTrackParams(trA);
       refreshAll();
     });
 
@@ -2475,6 +3285,7 @@
       const trB = state.tracks[state.activeTransIdx + 1];
       if (!trB) return;
       trB.rate = parseFloat(e.target.value);
+      applyLiveTrackParams(trB);
       refreshAll();
     });
 
@@ -2486,8 +3297,8 @@
       let newRate = targetBpm / trB.bpm;
       newRate = Math.max(0.80, Math.min(1.20, Number(newRate.toFixed(3))));
       trB.rate = newRate;
+      applyLiveTrackParams(trB);
       refreshAll();
-      if (state.isPlaying && state.playMode === 'mix') startPlayback(state.pauseOffset);
     });
 
     ['Low', 'Mid', 'High'].forEach(band => {
@@ -2496,12 +3307,14 @@
         const trA = state.tracks[state.activeTransIdx];
         if (!trA) return;
         trA.eq[key] = parseFloat(e.target.value);
+        applyLiveTrackParams(trA);
         syncDecksFromState();
       });
       document.getElementById(`eqB${band}`).addEventListener('input', e => {
         const trB = state.tracks[state.activeTransIdx + 1];
         if (!trB) return;
         trB.eq[key] = parseFloat(e.target.value);
+        applyLiveTrackParams(trB);
         syncDecksFromState();
       });
     });
@@ -2512,13 +3325,14 @@
       if (!btn || !trans) return;
       trans.curve = btn.dataset.curve;
       syncDecksFromState();
-      if (state.isPlaying && state.playMode === 'mix') startPlayback(state.pauseOffset);
+      drawAllVisuals();
+      if (state.isPlaying) startPlayback(state.pauseOffset);
     });
 
     setupWaveformInteraction('A');
     setupWaveformInteraction('B');
 
-    window.addEventListener('resize', () => drawWaveforms());
+    window.addEventListener('resize', () => drawAllVisuals());
 
     // Init
     loadDemoPlaylist();
