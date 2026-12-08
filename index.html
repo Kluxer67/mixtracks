@@ -169,7 +169,6 @@
       justify-content: center;
       gap: 6px;
       background: var(--bg-card);
-      hover: var(--bg-card-hover);
       color: var(--text-primary);
       border: 1px solid var(--border-subtle);
       border-radius: 999px;
@@ -373,7 +372,7 @@
       background: var(--bg-card-hover);
     }
 
-    /* Sticky Bottom Transport Bar (Spotify Player style) */
+    /* Sticky Bottom Transport Bar */
     .transport-bar {
       position: fixed;
       bottom: 0;
@@ -706,8 +705,8 @@
       peaksA: [],
       peaksB: [],
       cfDuration: 8.0,
-      outOffsetFromEnd: 12.0, // how many seconds before end of A the crossfade starts
-      inOffsetB: 0.0,         // skip intro of B
+      outOffsetFromEnd: 12.0,
+      inOffsetB: 0.0,
       rateA: 1.0,
       rateB: 1.0,
       eqA: { low: 0, mid: 0, high: 0 },
@@ -775,43 +774,68 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    // Generate built-in synth demo tracks so the app works immediately
-    function createDemoBuffer(ctx, bpm, baseFreq, isSecondTrack) {
+    // Warm Lo-Fi / Deep Ambient demo generator (smooth, ear-friendly, filtered)
+    function createDemoBuffer(ctx, bpm, chordProgression, isSecondTrack) {
       const sampleRate = ctx.sampleRate;
-      const duration = 26;
+      const duration = 24;
       const length = sampleRate * duration;
       const buffer = ctx.createBuffer(2, length, sampleRate);
       const beatLen = 60 / bpm;
+      const barLen = beatLen * 4;
+
+      // One-pole low-pass filter state per channel to remove any harsh high frequencies
+      const alpha = 0.085;
 
       for (let ch = 0; ch < 2; ch++) {
         const data = buffer.getChannelData(ch);
+        let lpState = 0;
+        let noiseLp = 0;
+
         for (let i = 0; i < length; i++) {
           const t = i / sampleRate;
           const beatPos = (t % beatLen) / beatLen;
-          const barIndex = Math.floor(t / (beatLen * 4));
+          const barIndex = Math.floor(t / barLen) % chordProgression.length;
+          const chord = chordProgression[barIndex];
 
-          // Kick drum
-          const kickEnv = Math.exp(-beatPos * 14);
-          const kickFreq = 135 * Math.exp(-beatPos * 18) + 42;
-          const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.55;
+          // Smooth fade-in and fade-out at buffer edges so there are no clicks
+          const edgeEnv = Math.min(1, t / 0.4) * Math.min(1, (duration - t) / 0.4);
 
-          // Bassline
-          const chordShift = (barIndex % 2 === 0) ? 1 : (isSecondTrack ? 1.25 : 0.89);
-          const bass = Math.sin(2 * Math.PI * baseFreq * chordShift * t) * 0.25 * (1 - kickEnv * 0.6);
+          // 1. Soft warm sub-kick (pure low sine, gentle envelope)
+          const kickEnv = Math.exp(-beatPos * 11) * (1 - Math.exp(-beatPos * 120));
+          const kickFreq = 92 * Math.exp(-beatPos * 16) + 44;
+          const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.38;
 
-          // Pad / Synth chord
-          const noteMult = isSecondTrack ? [1, 1.2, 1.5] : [1, 1.25, 1.5];
-          let pad = 0;
-          for (let n of noteMult) {
-            pad += Math.sin(2 * Math.PI * baseFreq * 2 * chordShift * n * t + (ch * 0.4));
+          // 2. Deep rounded bass on root note
+          const bassRoot = chord[0] * 0.5;
+          const bassEnv = 0.7 + 0.3 * Math.sin(2 * Math.PI * (t / beatLen));
+          const bass = Math.sin(2 * Math.PI * bassRoot * t) * 0.22 * bassEnv;
+
+          // 3. Warm Rhodes-style electric piano chords (soft harmonics + slow chorus)
+          const chordBeatPos = (t % barLen) / barLen;
+          const chordEnv = Math.sin(Math.min(1, chordBeatPos * 6) * Math.PI * 0.5) * Math.exp(-chordBeatPos * 1.6);
+          let keys = 0;
+          for (let n = 0; n < chord.length; n++) {
+            const detune = (ch === 0 ? -0.35 : 0.35) + Math.sin(t * 0.8 + n) * 0.25;
+            const freq = chord[n] + detune;
+            // Fundamental + very gentle 2nd harmonic
+            keys += Math.sin(2 * Math.PI * freq * t) * 0.65;
+            keys += Math.sin(2 * Math.PI * freq * 2 * t) * 0.12 * Math.exp(-chordBeatPos * 4);
           }
-          pad = (pad / 3) * 0.14 * (0.6 + 0.4 * Math.sin(t * 1.5));
+          keys = (keys / chord.length) * 0.24 * chordEnv;
 
-          // Hi-hat on off-beats
-          const hatPos = ((t + beatLen / 2) % beatLen) / beatLen;
-          const hat = (Math.random() * 2 - 1) * Math.exp(-hatPos * 35) * 0.12;
+          // 4. Gentle soft-brushed shaker on off-beats (heavily filtered, no harsh hiss)
+          const offBeatPos = ((t + beatLen * 0.5) % beatLen) / beatLen;
+          const rawNoise = Math.random() * 2 - 1;
+          noiseLp = noiseLp + 0.12 * (rawNoise - noiseLp);
+          const shakerEnv = Math.exp(-offBeatPos * 28) * (1 - Math.exp(-offBeatPos * 150));
+          const shaker = noiseLp * shakerEnv * (isSecondTrack ? 0.09 : 0.06);
 
-          data[i] = Math.max(-0.95, Math.min(0.95, kick + bass + pad + hat));
+          // Combine and pass through warm analog-style low-pass filter
+          const rawMix = (kick + bass + keys + shaker) * edgeEnv;
+          lpState = lpState + alpha * (rawMix - lpState);
+
+          // Soft saturation limiter
+          data[i] = Math.tanh(lpState * 1.45) * 0.72;
         }
       }
       return buffer;
@@ -820,10 +844,27 @@
     function loadDemoTracks() {
       stopPlayback();
       const ctx = getAudioContext();
-      state.bufferA = createDemoBuffer(ctx, 122, 65.41, false);
-      state.bufferB = createDemoBuffer(ctx, 122, 73.42, true);
-      el.titleA.textContent = 'Demo Track A — Midnight Synth (122 BPM)';
-      el.titleB.textContent = 'Demo Track B — Neon Horizon (122 BPM)';
+
+      // Track A: Warm Fmaj7 -> Em7 -> Dm7 -> Cmaj7 progression (96 BPM)
+      const chordsA = [
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [164.81, 196.00, 246.94, 293.66], // Em7
+        [146.83, 174.61, 220.00, 261.63], // Dm7
+        [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+      ];
+
+      // Track B: Harmonically compatible Am7 -> Fmaj7 -> Cmaj7 -> G6 progression (96 BPM)
+      const chordsB = [
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [130.81, 164.81, 196.00, 246.94], // Cmaj7
+        [196.00, 246.94, 293.66, 329.63]  // G6
+      ];
+
+      state.bufferA = createDemoBuffer(ctx, 96, chordsA, false);
+      state.bufferB = createDemoBuffer(ctx, 96, chordsB, true);
+      el.titleA.textContent = 'Demo A — Warm Sunset Rhodes (96 BPM)';
+      el.titleB.textContent = 'Demo B — Midnight Velvet Chill (96 BPM)';
       state.outOffsetFromEnd = 10.0;
       state.inOffsetB = 0.0;
       el.outOffsetRange.value = 10;
@@ -931,7 +972,6 @@
       });
     }
 
-    // Draw Waveforms with Crossfade Overlay
     function drawWaveforms(currentMixTime = state.pauseOffset) {
       const t = getMixTimings();
       drawSingleWaveform(el.canvasA, state.peaksA, '#1db954', 'A', t, currentMixTime);
@@ -955,7 +995,6 @@
       const dur = deck === 'A' ? t.durA : t.durB;
       if (dur <= 0) return;
 
-      // Crossfade zone highlight
       if (deck === 'A') {
         const xStart = (t.cfStartOnMix / dur) * w;
         const xEnd = ((t.cfStartOnMix + t.cfDur) / dur) * w;
@@ -965,7 +1004,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
-        // Fade curve line
         ctx.strokeStyle = '#1ed760';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -976,7 +1014,6 @@
         const xStart = (t.inOffsetB / dur) * w;
         const xEnd = ((t.inOffsetB + t.cfDur) / dur) * w;
 
-        // Skipped intro shading
         if (xStart > 0) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
           ctx.fillRect(0, 0, xStart, h);
@@ -996,7 +1033,6 @@
         ctx.stroke();
       }
 
-      // Draw bars
       const barWidth = w / peaks.length;
       for (let i = 0; i < peaks.length; i++) {
         const barH = Math.max(3, peaks[i] * (h * 0.78));
@@ -1008,7 +1044,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // Playhead line
       let localTime = -1;
       if (deck === 'A' && currentMixTime <= t.cfStartOnMix + t.cfDur) {
         localTime = currentMixTime;
@@ -1027,7 +1062,6 @@
       }
     }
 
-    // Build Web Audio Graph (Works for both Live AudioContext and OfflineAudioContext)
     function scheduleMixGraph(audioCtx, destination, offsetSeconds = 0) {
       const t = getMixTimings();
       const now = audioCtx.currentTime;
@@ -1066,13 +1100,12 @@
         return { src, gainNode, low };
       }
 
-      // Generate gain automation curves
       const steps = 64;
       const curveOut = new Float32Array(steps);
       const curveIn = new Float32Array(steps);
 
       for (let i = 0; i < steps; i++) {
-        const p = i / (steps - 1); // 0 to 1
+        const p = i / (steps - 1);
         if (state.curve === 'linear') {
           curveOut[i] = 1 - p;
           curveIn[i] = p;
@@ -1080,13 +1113,11 @@
           curveOut[i] = Math.pow(1 - p, 2.2);
           curveIn[i] = Math.pow(p, 0.65);
         } else {
-          // Equal power & Bass Swap
           curveOut[i] = Math.cos(p * 0.5 * Math.PI);
           curveIn[i] = Math.sin(p * 0.5 * Math.PI);
         }
       }
 
-      // Schedule Deck A
       const deckAEndOnMix = t.cfStartOnMix + t.cfDur;
       if (state.bufferA && offsetSeconds < deckAEndOnMix) {
         const chainA = setupDeckChain(state.bufferA, state.rateA, state.eqA);
@@ -1104,7 +1135,6 @@
               chainA.low.gain.linearRampToValueAtTime(-24, now + cfStartRel + t.cfDur * 0.55);
             }
           } else {
-            // Started inside crossfade
             const elapsedCf = -cfStartRel;
             const remainingCf = Math.max(0.05, t.cfDur - elapsedCf);
             const ratio = Math.min(1, elapsedCf / t.cfDur);
@@ -1119,7 +1149,6 @@
         chainA.src.start(now, startPosBufferA, playDurA * state.rateA);
       }
 
-      // Schedule Deck B
       if (state.bufferB && offsetSeconds < t.totalDuration) {
         const chainB = setupDeckChain(state.bufferB, state.rateB, state.eqB);
 
@@ -1138,7 +1167,6 @@
           }
           chainB.src.start(now + delayUntilB, t.inOffsetB * state.rateB);
         } else {
-          // Offset is at or past crossfade start
           const elapsedInB = offsetSeconds - t.cfStartOnMix;
           const startPosBufferB = (t.inOffsetB + elapsedInB) * state.rateB;
 
@@ -1219,7 +1247,6 @@
       }
     }
 
-    // Offline WAV Rendering
     async function exportMixToWav() {
       if (!state.bufferA || !state.bufferB) return;
       stopPlayback();
@@ -1257,7 +1284,7 @@
     function audioBufferToWav(buffer) {
       const numChannels = buffer.numberOfChannels;
       const sampleRate = buffer.sampleRate;
-      const format = 1; // PCM
+      const format = 1;
       const bitDepth = 16;
       const samples = buffer.length;
       const blockAlign = numChannels * (bitDepth / 8);
@@ -1335,7 +1362,6 @@
       }
     });
 
-    // Click on Waveform A to set out point
     el.wrapA.addEventListener('click', e => {
       if (!state.bufferA) return;
       const rect = el.wrapA.getBoundingClientRect();
@@ -1350,7 +1376,6 @@
       if (state.isPlaying) startPlayback(state.pauseOffset);
     });
 
-    // Click on Waveform B to set in point
     el.wrapB.addEventListener('click', e => {
       if (!state.bufferB) return;
       const rect = el.wrapB.getBoundingClientRect();
@@ -1392,7 +1417,6 @@
       onBuffersUpdated();
     });
 
-    // EQ sliders
     ['Low', 'Mid', 'High'].forEach(band => {
       const key = band.toLowerCase();
       document.getElementById(`eqA${band}`).addEventListener('input', e => {
@@ -1405,7 +1429,6 @@
       });
     });
 
-    // Curve selection
     el.curveSelector.addEventListener('click', e => {
       const btn = e.target.closest('.curve-btn');
       if (!btn) return;
